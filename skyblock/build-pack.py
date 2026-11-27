@@ -53,19 +53,25 @@ class ResourcePack:
 
     @cache
     def inherited_model(self, name):
-        if name == "builtin/generated":
+        if name in ("builtin/generated", "builtin/entity"):
             return {}
-        child = read(self.assets / "models" / (name + ".json"))
+        path = self.assets / "models" / (name + ".json")
+        if not path.exists():
+            return {}
+        child = read(path)
         parent = self.inherited_model(identifier(child["parent"])) if "parent" in child else {}
         return {**parent, **child, "textures": {**parent.get("textures", {}), **child.get("textures", {})}}
 
     def texture_ref(self, ref, variables):
         visited = set()
-        while ref.startswith("#"):
+        while isinstance(ref, str) and ref.startswith("#"):
             if ref in visited or ref[1:] not in variables:
                 raise ValueError(f"Unresolved texture reference {ref} in {variables}")
             visited.add(ref)
             ref = variables[ref[1:]]
+        # 1.21.4+ can store textures as {"force_translucent": true, "sprite": "minecraft:block/..."}
+        if isinstance(ref, dict):
+            ref = identifier(ref.get("sprite", "block/missing"))
         return self.texture(ref)
 
     def model(self, name):

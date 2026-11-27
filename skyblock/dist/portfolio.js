@@ -113,6 +113,8 @@ function renderStation(name) {
       break;
     case 'Contact':
       link(article(content,'Manav Dhamecha','Find my projects on GitHub.'),'GitHub · manavdhamecha77','https://github.com/manavdhamecha77');
+      link(article(content,'LinkedIn','Connect with me professionally.'),'linkedin.com/in/manavdhamecha','https://www.linkedin.com/in/manavdhamecha/');
+      link(article(content,'Email','Send me a message.'),'manavdhamecha77@gmail.com','mailto:manavdhamecha77@gmail.com');
       break;
   }
 }

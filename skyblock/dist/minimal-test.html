@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head><title>Minimal Test</title></head>
+<body style="background: #000; color: #0f0; font-family: monospace;">
+<pre id="log">Loading...</pre>
+<canvas id="world" width="800" height="600"></canvas>
+<dialog><h2 id="journal-title"></h2><div id="entry"></div><button id="close">X</button></dialog>
+<div id="hint"></div><div id="death"></div>
+<button id="enter">Enter</button><button id="help">Help</button><button id="use">Use</button>
+<section id="touch"></section><aside id="guide"></aside>
+
+<script>
+let log = '';
+function l(msg) {
+  log += msg + '\n';
+  document.getElementById('log').textContent = log;
+  console.log(msg);
+}
+window.onerror = (msg, url, line) => { l('ERROR: ' + msg + ' @' + line); return true; };
+l('Step 1: Loading resources...');
+</script>
+<script src="resources.js" onerror="l('FAIL: resources.js')"></script>
+<script>l('Step 2: PACK loaded, ' + Object.keys(PACK.textures).length + ' textures');</script>
+<script src="portfolio.js" onerror="l('FAIL: portfolio.js')"></script>
+<script>l('Step 3: portfolio.js OK');</script>
+<script src="layout.js" onerror="l('FAIL: layout.js')"></script>
+<script>
+l('Step 4: layout.js OK');
+l('  CONFIG.spawn = ' + JSON.stringify(CONFIG.spawn));
+l('  typeof makeTerrain = ' + typeof makeTerrain);
+l('  typeof pavilion = ' + typeof pavilion);
+</script>
+<script src="mesh.js" onerror="l('FAIL: mesh.js')"></script>
+<script>l('Step 5: mesh.js OK, typeof collide = ' + typeof collide);</script>
+<script src="game.js" onerror="l('FAIL: game.js')"></script>
+<script>
+setTimeout(() => {
+  l('Step 6: game.js loaded');
+  l('  gl = ' + (gl ? 'WebGL OK' : 'NULL'));
+  l('  blocks.size = ' + blocks.size);
+  l('  stations.length = ' + stations.length);
+  l('  worldReady = ' + worldReady);
+  l('  countOpaque = ' + countOpaque);
+  if (worldReady) {
+    l('SUCCESS: World ready!');
+  } else {
+    l('WAITING: World still loading...');
+    setTimeout(() => {
+      l('  [+2s] worldReady = ' + worldReady);
+      l('  [+2s] countOpaque = ' + countOpaque);
+    }, 2000);
+  }
+}, 500);
+</script>
+</body>
+</html>

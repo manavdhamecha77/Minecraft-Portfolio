@@ -114,22 +114,16 @@ function compileWorld(layer){
     const pts=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,b])=>[sign.x+r[0]*w*a/2+n[0]*.003,sign.y+h*b/2,sign.z+r[2]*w*a/2+n[2]*.003]);
     addQuad(opaque,pts,uv,layer('label:'+sign.text),white,bright);
   }
-  for(let i=0;i<70;i++){
-    const x=random()*260-130,z=random()*260-130;if(Math.hypot(x,z)<48)continue;
-    const y=19+random()*6,w=7+random()*12,d=4+random()*6;
-    for(const [f,order] of Object.entries(faceCorners)){
-      const p=order.map(c=>[x+(c&1)*w,y+((c>>1)&1)*1.5,z+((c>>2)&1)*d]);
-      addQuad(clouds,p,uv,-1,white,bright.map(()=>f==='down'?.90:1));
-    }
-  }
   for(const e of effects){
     const smoke=e.type==='smoke';
-    const texture=Object.keys(PACK.textures).find(t=>smoke?/particle\/(generic_3|big_smoke_0)/.test(t):/particle\/sga_a/.test(t));
+    const textureList = smoke ? PACK.particles?.smoke : PACK.particles?.enchant;
+    const texture = textureList?.[0];
     if(!texture)continue;
     for(let i=0;i<5;i++){
       const x=e.x+(random()-.5)*(smoke?.35:2),y=e.y+random(),z=e.z+(random()-.5)*(smoke?.35:2),r=smoke?.13:.07;
-      addQuad(particles,[[x-r,y+r,z],[x+r,y+r,z],[x+r,y-r,z],[x-r,y-r,z]],uv,layer(texture),smoke?[.68,.68,.68]:white,bright,smoke?1:2);
+      const ptex = textureList[Math.floor(random()*textureList.length)];
+      addQuad(particles,[[x-r,y+r,z],[x+r,y+r,z],[x+r,y-r,z],[x-r,y-r,z]],uv,layer(ptex),smoke?[.68,.68,.68]:white,bright,smoke?1:2);
     }
   }
-  return [opaque,clouds,transparent,particles];
+  return [opaque,[],transparent,particles];
 }

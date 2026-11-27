@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head><title>Debug Console</title></head>
+<body style="background: #1e1e1e; color: #fff; font-family: monospace; padding: 20px;">
+<h2>Debug Output</h2>
+<div id="log"></div>
+<canvas id="world" width="800" height="600" style="border: 2px solid red; display: block; margin-top: 20px;"></canvas>
+<dialog><h2 id="journal-title"></h2><div id="entry"></div><button id="close">Close</button></dialog>
+<div id="hint"></div>
+<div id="death"></div>
+<button id="enter">Enter</button>
+<button id="help">Help</button>
+<button id="use">Use</button>
+<section id="touch"></section>
+<aside id="guide"></aside>
+
+<script>
+const logDiv = document.getElementById('log');
+function log(msg, color = '#0f0') {
+  const p = document.createElement('div');
+  p.style.color = color;
+  p.textContent = new Date().toISOString().slice(11, 23) + ' ' + msg;
+  logDiv.appendChild(p);
+  console.log(msg);
+}
+
+window.onerror = function(msg, url, line, col, error) {
+  log('ERROR: ' + msg + ' at ' + (url || '').split('/').pop() + ':' + line + ':' + col, '#f00');
+  if (error?.stack) log(error.stack.split('\n').slice(0, 3).join('\n'), '#f88');
+  return false;
+};
+
+console.log = function(...args) { log(args.join(' ')); };
+console.error = function(...args) { log('ERROR: ' + args.join(' '), '#f00'); };
+console.warn = function(...args) { log('WARN: ' + args.join(' '), '#ff0'); };
+
+log('=== Starting Debug Session ===');
+</script>
+
+<script src="resources.js"></script>
+<script>log('✓ resources.js loaded - PACK has ' + Object.keys(PACK.textures).length + ' textures');</script>
+
+<script src="portfolio.js"></script>
+<script>log('✓ portfolio.js loaded');</script>
+
+<script src="layout.js"></script>
+<script>log('✓ layout.js loaded - CONFIG=' + JSON.stringify(CONFIG));</script>
+
+<script src="mesh.js"></script>
+<script>log('✓ mesh.js loaded - typeof collide=' + typeof collide);</script>
+
+<script src="game.js"></script>
+<script>
+setTimeout(() => {
+  log('=== Status Check ===');
+  log('worldReady: ' + (typeof worldReady !== 'undefined' ? worldReady : 'undefined'));
+  log('blocks.size: ' + (typeof blocks !== 'undefined' ? blocks.size : 'undefined'));
+  log('stations.length: ' + (typeof stations !== 'undefined' ? stations.length : 'undefined'));
+  log('gl context: ' + (gl ? 'OK' : 'FAIL'));
+  log('atlasTextureObj: ' + (typeof atlasTextureObj !== 'undefined' ? (atlasTextureObj ? 'created' : 'null') : 'undefined'));
+  log('bufOpaque: ' + (typeof bufOpaque !== 'undefined' ? (bufOpaque ? 'created' : 'null') : 'undefined'));
+  log('countOpaque: ' + (typeof countOpaque !== 'undefined' ? countOpaque : 'undefined'));
+}, 2000);
+</script>
+
+</body>
+</html>
