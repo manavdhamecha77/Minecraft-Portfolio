@@ -98,7 +98,7 @@ if (missingFeatures.length) {
 // 6. Check HTML script order
 console.log('\n6. Checking HTML script load order...');
 const htmlContent = fs.readFileSync('dist/index.html', 'utf-8');
-const expectedOrder = ['resources.js', 'portfolio.js', 'layout.js', 'mesh.js', 'game.js'];
+const expectedOrder = ['resources.js', 'portfolio.js', 'layout.js', 'mesh.js', 'appearance.js', 'interface.js', 'game.js'];
 let orderCorrect = true;
 let lastIndex = -1;
 for (const script of expectedOrder) {
@@ -138,7 +138,7 @@ console.log(`   ${'TOTAL'.padEnd(25)} ${(totalSize / 1024).toFixed(1).padStart(6
 console.log('\n=== Validation Complete ===');
 console.log('\nTo test the application:');
 console.log('1. Navigate to: http://localhost:8000');
-console.log('2. Click "Enter world"');
-console.log('3. Verify authentic Minecraft textures render correctly');
-console.log('4. Test all portfolio interactions (E key)');
+console.log('2. Enter the world and verify the island renders correctly');
+console.log('3. Use right-click on designated objects to open portfolio interfaces');
+console.log('4. Press E to open the inventory and Escape to open the game menu');
 console.log('5. Check void respawn by jumping off the island');

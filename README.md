@@ -6,6 +6,8 @@ A browser-based, Minecraft-inspired portfolio set on a handcrafted floating isla
 
 Deploy the contents of `skyblock/dist/` to any static hosting provider. The folder contains `index.html`, the game scripts and styles, and the compiled resource pack. There is no framework build command, backend, or environment variable to configure.
 
+For complete step-by-step instructions, including a Vercel setup, see [deployment.md](deployment.md).
+
 For a Git-connected deployment, use these settings:
 
 | Setting | Value |
