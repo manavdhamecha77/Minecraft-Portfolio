@@ -76,7 +76,7 @@ function buildAtlas(signTexts) {
     for (const [text, row] of labelSlots) {
       ctx.clearRect(0, row * 16, 16, 16);
       ctx.fillStyle = "#352719";
-      const words = text.trim().split(/\\s+/);
+      const words = text.trim().split(/\s+/);
       const lines = [];
       let line = "";
       for (const word of words) {

@@ -53,15 +53,21 @@ const pagesGuide=[
  ['World Rules','You are visiting an Adventure Mode world.','Blocks cannot be broken or placed.','If you fall into the void, you will automatically return to spawn.','Enjoy exploring!']
 ];
 function book(title,pages,back,index=0){
-  change('BOOK',back);const box=panel('','book'),page=pages[index];
-  box.append(node('small','Page '+(index+1)+' of '+pages.length),node('h2',page[0]||title));
+  change('BOOK',back);
+  index=Math.max(0,Math.min(index,pages.length-1));
+  const layout=node('section','','book-layout'),paper=node('div','','book-page');
+  const content=node('div','','book-content'),page=pages[index]||[title];
+  content.append(node('h2',page[0]||title));
   for(const line of page.slice(1)){
-    if(Array.isArray(line)){const a=node('a',line[0]);a.href=line[1];a.target='_blank';a.rel='noopener noreferrer';box.append(a)}
-    else box.append(node('p',line));
-  }const nav=node('nav');box.append(nav);
-  if(index)button(nav,'◀',()=>book(title,pages,back,index-1));
-  if(index+1<pages.length)button(nav,'▶',()=>book(title,pages,back,index+1));
-  button(box,'Done',back);
+    if(Array.isArray(line)){const a=node('a',line[0]);a.href=line[1];a.target='_blank';a.rel='noopener noreferrer';content.append(a)}
+    else content.append(node('p',line));
+  }
+  paper.append(content,node('small','Page '+(index+1)+' of '+pages.length,'book-page-number'));
+  if(index){const prev=button(paper,'',()=>book(title,pages,back,index-1));prev.className='book-arrow book-previous';prev.setAttribute('aria-label','Previous page')}
+  if(index+1<pages.length){const next=button(paper,'',()=>book(title,pages,back,index+1));next.className='book-arrow book-next';next.setAttribute('aria-label','Next page')}
+  layout.append(paper);
+  const done=node('div','','book-controls');button(done,'Done',back).className='book-done';layout.append(done);
+  screenRoot.append(layout);
 }
 function iconSlot(parent,item,label,fn){
   const b=button(parent,'',fn);b.className='slot';b.title=label;b.setAttribute('aria-label',label);if(item)b.append(Appearance.item(item));return b;

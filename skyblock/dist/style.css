@@ -13,7 +13,66 @@ button:disabled{opacity:.55}.brand{position:relative;font-size:clamp(28px,6.2vw,
 .panel{background:#c6c6c6;border:calc(2 * var(--pixel)) solid;border-color:#fff #555 #555 #fff;outline:var(--pixel) solid #161616;color:#373737;max-width:96vw;max-height:94dvh;overflow:auto;padding:calc(6 * var(--pixel));text-shadow:none}
 .slots{display:grid;grid-template-columns:repeat(9,var(--unit));width:max-content;max-width:100%}.slot{display:grid;place-items:center;position:relative;background:#8b8b8b;border:var(--pixel) solid;border-color:#353535 white white #353535;width:var(--unit);height:var(--unit);min-height:0;padding:0}
 .slot:focus-visible,.slot:hover{background:#ababab}.slot.selected{outline:2px solid white;outline-offset:-2px}.slot img,#hotbar img,.item-icon{object-fit:contain;width:calc(16 * var(--pixel));height:calc(16 * var(--pixel));image-rendering:pixelated}
-.book{position:relative;background:transparent url(ui/parchment.png) left top / 133.333% 133.333%;width:min(calc(192 * var(--pixel)),95vw);height:min(calc(192 * var(--pixel)),78dvh);padding:calc(15 * var(--pixel)) calc(33 * var(--pixel));color:#211811;text-shadow:none;overflow:auto}.book a{color:#25488a}
+/* The parchment occupies x=20..165 and y=0..181 on the 256px GUI sheet. */
+.book-layout {
+  --book-pixel: min(var(--pixel), calc(94vw / 146), calc(94dvh / 212));
+  display: grid;
+  justify-items: center;
+  gap: calc(8 * var(--book-pixel));
+}
+.book-page {
+  position: relative;
+  width: calc(146 * var(--book-pixel));
+  aspect-ratio: 146 / 182;
+  background: url(ui/parchment.png) calc(-20 * var(--book-pixel)) 0 /
+    calc(256 * var(--book-pixel)) calc(256 * var(--book-pixel)) no-repeat;
+  color: #352719;
+  text-shadow: none;
+  font-size: calc(8 * var(--book-pixel));
+  line-height: calc(10 * var(--book-pixel));
+}
+.book-page-number {
+  position: absolute;
+  top: calc(15 * var(--book-pixel));
+  right: calc(17 * var(--book-pixel));
+  font-size: inherit;
+}
+.book-content {
+  position: absolute;
+  inset: calc(29 * var(--book-pixel)) calc(17 * var(--book-pixel))
+    calc(35 * var(--book-pixel)) calc(22 * var(--book-pixel));
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.book-content h2, .book-content p, .book-content a {
+  font-size: inherit;
+  line-height: inherit;
+  white-space: pre-line;
+  margin: 0 0 calc(3 * var(--book-pixel));
+}
+.book-content a { display: block; color: #514477; }
+.book-arrow {
+  position: absolute;
+  bottom: calc(16 * var(--book-pixel));
+  width: calc(23 * var(--book-pixel));
+  height: calc(13 * var(--book-pixel));
+  min-height: 0;
+  padding: 0;
+  background-color: transparent;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.book-previous { left: calc(19 * var(--book-pixel)); background-image: url(ui/page_backward.png); }
+.book-previous:hover, .book-previous:focus-visible { background-image: url(ui/page_backward_highlighted.png); }
+.book-next { right: calc(17 * var(--book-pixel)); background-image: url(ui/page_forward.png); }
+.book-next:hover, .book-next:focus-visible { background-image: url(ui/page_forward_highlighted.png); }
+.book-done {
+  width: calc(100 * var(--book-pixel));
+  min-height: calc(20 * var(--book-pixel));
+  font-size: calc(8 * var(--book-pixel));
+}
+
 #hotbar{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;width:calc(182 * var(--pixel));height:calc(22 * var(--pixel));background:url(ui/hotbar.png) center/100% 100%}
 #hotbar>*{position:relative;display:grid;place-content:center;background:transparent;border:none;outline:0;padding:0;width:calc(20 * var(--pixel));height:calc(20 * var(--pixel));min-height:0}#hotbar>.selected:after{content:"";position:absolute;inset:calc(-2 * var(--pixel));background:url(ui/hotbar_selection.png) center/100% 100%;pointer-events:none}
 #crosshair,#aim{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(15 * var(--pixel));height:calc(15 * var(--pixel));font-size:0;background:url(ui/crosshair.png) center/contain;pointer-events:none;mix-blend-mode:difference}
