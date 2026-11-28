@@ -11,16 +11,30 @@ if (!gl) alert('WebGL not supported');
 // Pack every PACK texture into a 2D array texture (or simulate one with a 2D atlas).
 // We use a fixed 16-row strip atlas where each row = one 16×16 texture tile.
 // Atlas size: TILE_W × (TILE_W * N_TEXTURES).  UVs are (u/TILE_W, (tile_row + v)/N_TEXTURES).
-// For sign labels we append extra 64×16 label tiles at the end.
 
 const TILE_W = 16;
 let atlasWidth, atlasHeight, atlasTextureObj;
 // Map from texture name → atlas tile row index
 const texSlots = new Map();
-// Map from label string → atlas tile row index
-const labelSlots = new Map();
 
-function buildAtlas(signTexts) {
+function registerContactFrames() {
+  const display=PACK.models['block/display_redstone'];
+  for(const contact of contacts){
+    const id='contact_'+contact.id;
+    const texture='ui/contact-'+contact.id+'.svg';
+    PACK.textures[texture]={src:texture};
+    const elements=display.elements.slice(0,-1);
+    const item=display.elements.at(-1);
+    const faces=Object.fromEntries(Object.entries(item.faces).map(([face,data])=>
+      [face,{...data,texture}]));
+    const model='block/'+id;
+    PACK.models[model]={...display,elements:[...elements,{...item,faces}]};
+    PACK.states[id]={variants:{'facing=south':{model,y:180}}};
+  }
+}
+
+function buildAtlas() {
+  registerContactFrames();
   const texNames = Object.keys(PACK.textures);
   // Assign rows to real textures
   texNames.forEach((name, i) => texSlots.set(name, i));
@@ -28,17 +42,7 @@ function buildAtlas(signTexts) {
 
   // Add a white cloud tile at the end (row baseRows)
   const cloudRow = baseRows;
-  const cloudCount = 1;
-
-  // Sign label tiles start after cloud
-  let labelRow = cloudRow + cloudCount;
-  signTexts.forEach(text => {
-    if (!labelSlots.has(text)) {
-      labelSlots.set(text, labelRow++);
-    }
-  });
-
-  const totalRows = labelRow;
+  const totalRows = baseRows + 1;
   atlasWidth = 16;
   atlasHeight = totalRows * 16;
 
@@ -68,29 +72,6 @@ function buildAtlas(signTexts) {
   ctx.fillRect(0, cloudRow * 16, 16, 16);
 
   return Promise.all(promises).then(() => {
-    // The pack model supplies the board, post, and chains. Transparent pixel
-    // glyphs overlay the board without covering its wood texture.
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "4px Island, monospace";
-    for (const [text, row] of labelSlots) {
-      ctx.clearRect(0, row * 16, 16, 16);
-      ctx.fillStyle = "#352719";
-      const words = text.trim().split(/\s+/);
-      const lines = [];
-      let line = "";
-      for (const word of words) {
-        for (const piece of (word.match(/.{1,6}/g) || [""])) {
-          const candidate = line ? line + " " + piece : piece;
-          if (candidate.length > 6 && line) { lines.push(line); line = piece; }
-          else line = candidate;
-        }
-      }
-      if (line) lines.push(line);
-      const visible = lines.slice(0, 3);
-      const firstY = row * 16 + 8 - (visible.length - 1) * 2;
-      visible.forEach((value, index) => ctx.fillText(value, 8, firstY + index * 4, 15));
-    }
     atlasTextureObj = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, atlasTextureObj);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
@@ -106,10 +87,6 @@ function buildAtlas(signTexts) {
 // mesh.js calls layer(name) to get a slot index; we store UVs separately.
 // We pass layer as (name) => rowIndex; UVs are computed in shader from rowIndex.
 function layer(name) {
-  if (name.startsWith('label:')) {
-    const text = name.slice(6);
-    return labelSlots.get(text) ?? 0;
-  }
   return texSlots.get(name) ?? 0;
 }
 
@@ -419,7 +396,7 @@ function drawBuffer(bufObj, count) {
 let worldReady = false;
 
 function initWorld() {
-  // layout.js populates: blocks, heights, stations, signs, effects
+  // layout.js populates: blocks, heights, stations, effects
   // Run all structure builders
   console.log('[WORLD] Generating terrain...');
   makeTerrain();
@@ -441,7 +418,6 @@ function initWorld() {
   scatterDetails();
   console.log('[WORLD] Details complete, final blocks:', blocks.size);
 
-  return signs.map(s => s.text);
 }
 
 function scatterDetails() {
@@ -551,10 +527,9 @@ function buildClouds(cloudRow) {
 
 // ─── Main init ────────────────────────────────────────────────────────────────
 console.log('[INIT] Starting world initialization...');
-let signTexts;
 try {
-  signTexts = initWorld();
-  console.log('[INIT] initWorld() complete, blocks:', blocks.size, 'stations:', stations.length, 'signs:', signs.length);
+  initWorld();
+  console.log('[INIT] initWorld() complete, blocks:', blocks.size, 'stations:', stations.length);
 } catch (err) {
   console.error('[FATAL] initWorld() failed:', err);
   alert('World generation failed: ' + err.message);
@@ -562,13 +537,13 @@ try {
 }
 
 console.log('[INIT] Building texture atlas...');
-buildAtlas(signTexts).then(() => {
+buildAtlas().then(() => {
   console.log('[ATLAS] Atlas built successfully');
   const cloudRow = Object.keys(PACK.textures).length; // row after all pack textures
   console.log('[ATLAS] Cloud row:', cloudRow, 'Total textures:', Object.keys(PACK.textures).length);
   const cloudData = buildClouds(cloudRow);
   console.log('[CLOUDS] Built', cloudData.length / 11 / 6, 'cloud quads');
-  const totalRows = Object.keys(PACK.textures).length + 1 + labelSlots.size;
+  const totalRows = Object.keys(PACK.textures).length + 1;
   console.log('[ATLAS] Total atlas rows:', totalRows);
 
   // Compile world geometry via mesh.js
@@ -611,7 +586,6 @@ buildAtlas(signTexts).then(() => {
 
   worldReady = true;
   progress(100);
-  refreshHud();
   showTitle();
   console.log('[INIT] ✓✓✓ World ready! Rendering should begin. ✓✓✓');
   
@@ -630,27 +604,104 @@ let active = false, falling = false;
 let px, py, pz, yaw, pitch, vy, ground, nearStation, lastTime = 0;
 function reset() {
   [px, py, pz] = CONFIG.spawn;
-  yaw = 0; pitch = 0; vy = 0; ground = false;
+  yaw = 0; pitch = 0; vy = 0; ground = false; falling = false;
   keys.clear(); nearStation = null;
 }
 reset();
-function targetBlock() {
-  const dx=Math.sin(yaw)*Math.cos(pitch),dy=Math.sin(pitch),dz=-Math.cos(yaw)*Math.cos(pitch);
-  for(let d=.15;d<=4.5;d+=.08){
-    const x=Math.floor(px+dx*d),y=Math.floor(py+1.62+dy*d),z=Math.floor(pz+dz*d),hit=blocks.get(key(x,y,z));
-    if(hit)return {...hit,x,y,z,distance:d};
+function targetBlock(event) {
+  const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+  let dx=sy*cp, dy=sp, dz=-cy*cp;
+  // Pointer lock aims through the crosshair. A free mouse aims where it clicks.
+  if (event && document.pointerLockElement !== canvas && Number.isFinite(event.clientX)) {
+    const bounds=canvas.getBoundingClientRect();
+    const vertical=Math.tan(settings.fov*Math.PI/360);
+    const u=(2*(event.clientX-bounds.left)/bounds.width-1)*vertical*bounds.width/bounds.height;
+    const v=(1-2*(event.clientY-bounds.top)/bounds.height)*vertical;
+    dx+=cy*u-sy*sp*v;
+    dy+=cp*v;
+    dz+=sy*u+cy*sp*v;
+    const length=Math.hypot(dx,dy,dz);
+    dx/=length; dy/=length; dz/=length;
+  }
+  const eyeY=py+(keys.has('ShiftLeft') ? 1.36 : 1.62);
+  for(let d=.025;d<=4.5;d+=.025){
+    const x=Math.floor(px+dx*d),y=Math.floor(eyeY+dy*d),z=Math.floor(pz+dz*d);
+    const hit=blocks.get(key(x,y,z));
+    if(hit && !/^(short_grass|tall_grass|fern|poppy|dandelion|cornflower|oxeye_daisy)$/.test(hit.id))
+      return {...hit,x,y,z,distance:d};
   }
   return null;
 }
 function useTarget(target) {
-  const station=stations.find(s=>Math.hypot((s.x-.5)-target.x,(s.z-.5)-target.z)<1.15&&Math.abs(s.y-target.y)<2.2);
+  if(target.id==='spruce_door')return toggleDoor(target);
+  const contact=contacts.find(entry=>target.id==='contact_'+entry.id);
+  if(contact){
+    openContactLink(contact);
+    return true;
+  }
+  if (openWorkstation(target.id)) return true;
+  if (target.id === 'enchanting_table') {
+    section('Skills', resume);
+    return true;
+  }
+  const station=stations.find(s=> Math.floor(s.x)===target.x && s.y===target.y && Math.floor(s.z)===target.z) ?? stations.find(s=>Math.hypot((s.x-.5)-target.x,(s.z-.5)-target.z)<1.15&&Math.abs(s.y-target.y)<2.2);
   if(station){section(station.name,resume,station.index,station.group);return true;}
-  if(target.id==='enchanting_table'){section('Skills',resume);return true;}
   return false;
 }
-function restoreDoors(){}
+const changedDoors=new Map();
+
+function rebuildDoorGeometry(){
+  const [opaque,,transparent]=compileWorld(layer,false);
+  const nextOpaque=uploadBuffer(opaque);
+  const nextTransparent=uploadBuffer(transparent);
+  gl.deleteBuffer(bufOpaque);
+  gl.deleteBuffer(bufTransparent);
+  ({buf:bufOpaque,count:countOpaque}=nextOpaque);
+  ({buf:bufTransparent,count:countTransparent}=nextTransparent);
+}
+
+function toggleDoor({x,y,z,state}){
+  const lowerY=state.half==='upper'?y-1:y;
+  const coordinates=[key(x,lowerY,z),key(x,lowerY+1,z)];
+  const halves=coordinates.map(coord=>blocks.get(coord));
+  if(halves.some(block=>block?.id!=='spruce_door'))return false;
+  const oldOpen=halves[0].state.open;
+  for(const block of halves)block.state.open=oldOpen==='true'?'false':'true';
+  const previousShapes=coordinates.map(coord=>collisionBoxes.get(coord));
+  for(const [i,coord] of coordinates.entries()){
+    const block=halves[i];
+    collisionBoxes.set(coord,modelGeometry(block.id,block.state,0).boxes);
+  }
+  if(collide(px,py,pz)){
+    for(const [i,coord] of coordinates.entries()){
+      halves[i].state.open=oldOpen;
+      collisionBoxes.set(coord,previousShapes[i]);
+    }
+    return true;
+  }
+  for(const coord of coordinates)if(!changedDoors.has(coord))changedDoors.set(coord,oldOpen);
+  rebuildDoorGeometry();
+  return true;
+}
+
+function restoreDoors(){
+  if(!changedDoors.size)return;
+  for(const [coord,open] of changedDoors)blocks.get(coord).state.open=open;
+  changedDoors.clear();
+  rebuildDoorGeometry();
+}
 canvas.onclick=()=>{if(mode==='PLAYING'&&!document.pointerLockElement)requestLock()};
 // ─── Physics ──────────────────────────────────────────────────────────────────
+// Stop at the collision surface, including fractional stair and slab heights.
+function resolveVertical(x, z, clearY, blockedY) {
+  for (let i = 0; i < 12; i++) {
+    const mid = (clearY + blockedY) / 2;
+    if (collide(x, mid, z)) blockedY = mid;
+    else clearY = mid;
+  }
+  return clearY;
+}
+
 function move(dt) {
   if (falling || mode!=='PLAYING') return;
   const sneaking  = keys.has('ShiftLeft') || keys.has('ShiftRight');
@@ -664,10 +715,18 @@ function move(dt) {
     [0, (ix * Math.cos(yaw) + iz * Math.sin(yaw)) * stepLen],
     [2, (ix * Math.sin(yaw) - iz * Math.cos(yaw)) * stepLen],
   ]) {
-    const q = [px, py, pz]; q[axis] += d;
-    if (!collide(...q) && (!ground || !sneaking || collide(q[0], q[1] - 0.08, q[2]))) {
-      [px, py, pz] = q;
+    if (!d) continue;
+    const q = [px, py, pz];
+    q[axis] += d;
+    if (collide(...q)) {
+      const stepHeight = 0.5;
+      if (!ground || collide(px, py + stepHeight, pz)) continue;
+      q[1] += stepHeight;
+      if (collide(...q)) continue;
+      q[1] = resolveVertical(q[0], q[2], q[1], py);
     }
+    if (ground && sneaking && !collide(q[0], q[1] - 0.08, q[2])) continue;
+    [px, py, pz] = q;
   }
 
   if (ground && keys.has('Space')) vy = 8.2;
@@ -675,19 +734,25 @@ function move(dt) {
   const ny = py + vy * dt;
   if (collide(px, ny, pz)) {
     ground = vy < 0;
-    if (ground) py = Math.floor(py + 0.001);
+    py = resolveVertical(px, pz, py, ny);
     vy = 0;
   } else {
     py = ny; ground = false;
   }
 
   nearStation = stations.find(s => Math.hypot(px - s.x, pz - s.z) < 3.5 && Math.abs(py - s.y) < 3);
+  const region=islandRegions.find(({origin,width,depth})=>{
+    const [x,y,z]=CONFIG.origins[origin];
+    return Math.abs(px-x-.5)<=width&&Math.abs(pz-z-.5)<=depth&&Math.abs(py-y)<3;
+  });
+  const label=document.querySelector('#region-label');
+  const name=region?.name??'';
+  if(label.textContent!==name)label.textContent=name;
   Appearance.walk(ix!==0||iz!==0);
 
   if (py < CONFIG.deathY) {
-    falling = true; keys.clear();
-    document.querySelector('#death').classList.add('active');
-    setTimeout(() => { reset(); falling = false; active=mode==='PLAYING'; document.querySelector('#death').classList.remove('active'); }, 850);
+    falling = true;
+    showDeathMenu();
   }
 }
 
@@ -718,7 +783,7 @@ function frame(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
 
-  if (active) { move(dt / 2); move(dt / 2); }
+  if (showsPlayerView()) { move(dt / 2); move(dt / 2); }
 
   // Resize
   const ratio = Math.min(devicePixelRatio, 1.75);

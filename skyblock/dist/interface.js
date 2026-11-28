@@ -1,4 +1,6 @@
 ﻿const screenRoot=document.querySelector('#screen');
+const playerView=document.querySelector('#player-view');
+function showsPlayerView(){return mode==='PLAYING'}
 let mode='LOADING',selected=0,returnFromOptions,backAction,dragSlot=null;
 const inventory=Array(36).fill(null);
 const settings={fov:70,sensitivity:1,volume:70,distance:160,scale:2,bob:true,graphics:true,invert:false};
@@ -10,7 +12,8 @@ function button(parent,label,fn){const b=node('button',label);b.onclick=fn;paren
 function change(next,back){
   mode=next;backAction=back;screenRoot.replaceChildren();
   document.body.dataset.mode=next;
-  document.body.classList.toggle('playing',next==='PLAYING');
+  playerView.hidden=!showsPlayerView();
+  document.body.classList.toggle('playing',showsPlayerView());
   screenRoot.hidden=next==='PLAYING';dragSlot=null;
   if(typeof keys!=='undefined')keys.clear();
   if(next!=='PLAYING'&&document.pointerLockElement)document.exitPointerLock();
@@ -21,13 +24,60 @@ function panel(title,cls='menu'){
 }
 function requestLock(){if(matchMedia('(pointer:fine)').matches)document.querySelector('#world').requestPointerLock?.()?.catch?.(()=>{});}
 function resume(){change('PLAYING');requestLock();refreshHud()}
+function enterWorld(){
+  change('LOADING');
+  progress(0);
+  const duration=5000;
+  const started=performance.now();
+  let shown=0;
+
+  function update(now){
+    if(mode!=='LOADING')return;
+    const percent=Math.min(100,Math.floor((now-started)*100/duration));
+    if(percent!==shown){
+      shown=percent;
+      progress(percent);
+    }
+    if(percent<100){
+      requestAnimationFrame(update);
+      return;
+    }
+    requestAnimationFrame(()=>{
+      if(mode!=='LOADING')return;
+      inventory.fill(null);
+      inventory[0]='written_book';
+      inventory[1]='map';
+      selected=0;
+      reset();
+      active=true;
+      change('PLAYING');
+      refreshHud();
+    });
+  }
+
+  requestAnimationFrame(update);
+}
+
 function showTitle(){
-  active=false;change('TITLE');const box=panel('');
-  box.append(node('h1','MANAV DHAMECHA','brand'),node('div','Portfolio Edition','subtitle'),node('div',['Hello, World!','Built block by block!','Adventure awaits!','Explore my world!'][Math.floor(Math.random()*4)],'splash'));
-  button(box,'Enter World',()=>{inventory.fill(null);inventory[0]='written_book';selected=0;reset();active=true;resume()});
-  button(box,'View Portfolio',()=>library(showTitle));button(box,'Options...',()=>options(showTitle));
-  button(box,'Credits',()=>book('Credits',[['Portfolio Edition','World and portfolio by Manav Dhamecha.','Default template texture pack by truyty. Minecraft assets belong to their respective owners.']],showTitle));
-  screenRoot.append(node('small','Portfolio Edition 1.0','version'),node('small','Unofficial project · Unaffiliated with Mojang or Microsoft','attribution'));
+  active=false;change('TITLE');
+  const layout=panel('','title-layout');
+  const heading=node('header','','title-heading');
+  const box=node('div','','menu');
+  const splashLane=node('div','','title-splash-lane');
+  splashLane.append(node('div',['Hello, World!','Built block by block!','Adventure awaits!','Explore my world!'][Math.floor(Math.random()*4)],'splash'));
+  heading.append(splashLane);
+  button(box,'Enter World',enterWorld);
+  button(box,'View Portfolio',()=>library(showTitle));
+  button(box,'Credits',()=>book('Credits',[['Credits','World and portfolio by Manav Dhamecha.','Default template texture pack by truyty. Minecraft assets belong to their respective owners.']],showTitle));
+  const footer=node('footer','','title-footer');
+  footer.append(node('small','Unofficial project · Unaffiliated with Mojang or Microsoft','attribution'));
+  layout.append(heading,box,footer);
+}
+function showDeathMenu(){
+  change('DEAD');
+  const box=panel('You fell into the void!');
+  button(box,'Respawn',()=>{reset();resume()}).focus();
+  button(box,'Return to Title',()=>{restoreDoors();showTitle()});
 }
 function paused(){
   change('PAUSED',resume);const box=panel('Game Menu');
@@ -79,32 +129,135 @@ function container(title,entries,back){
   button(box,'Done',back);
 }
 function library(back){
-  container('Portfolio',[['book','About me',()=>section('About me',()=>library(back))],['enchanted_book','Skills',()=>section('Skills',()=>library(back))],['iron_pickaxe','Projects',()=>section('Projects',()=>library(back))],['paper','Experience & education',()=>section('Experience & education',()=>library(back))],['compass','Contact',()=>section('Contact',()=>library(back))]],back);
+  change('PORTFOLIO',back);
+  const menu=panel('View Portfolio','menu portfolio-menu');
+  const returnToLibrary=()=>library(back);
+  const pagesBySection={
+    'About Me':[['Manav Dhamecha','Artificial Intelligence student at SVNIT Surat.','My work spans web development, smart energy systems and Indic language research.']],
+    'Skills':skillGroups.map(group=>[group.name,group.names.join(', ')]),
+    'Projects':projects.map(([title,description,tech,repo,live])=>
+      [title,description,tech,['GitHub repository',repo],...(live?[['Live demo',live]]:[])]),
+    'Experience & Education':[
+      ['Fastrac','Software Engineer Intern, May to July 2025',...experienceBullets],
+      ...education.slice().reverse()
+    ],
+    'Achievements':achievements,
+    'Contact':contacts.map(({name,url})=>[name,[url.replace(/^mailto:/,''),url]])
+  };
+  for(const [label,pages] of Object.entries(pagesBySection))
+    button(menu,label,()=>book(label,pages,returnToLibrary));
+  button(menu,back===showTitle?'Back to Title':'Back to Game Menu',back);
+}
+function openContactLink(contact){
+  if(contact.id==='email')window.location.href=contact.url;
+  else window.open(contact.url,'_blank','noopener,noreferrer');
 }
 function section(name,back,index,group){
-  if(name==='Contact')return container('Contact',[['compass','GitHub · manavdhamecha77',()=>window.open('https://github.com/manavdhamecha77','_blank','noopener,noreferrer')]],back);
+  if(name==='Contact'){
+    change('CONTAINER',back);
+    const box=panel('Contact','panel');
+    for(const contact of contacts)button(box,contact.name,()=>openContactLink(contact));
+    button(box,'Done',back);
+    return;
+  }
   if(name==='About me')return book(name,[['Manav Dhamecha','Artificial Intelligence student at SVNIT Surat.','My work spans web development, smart energy systems and Indic language research.'],...achievements],back);
   if(name==='Experience & education'){
     const educationPages=education.slice().reverse(),intern=['Fastrac','Software Engineer Intern · Remote / India','May – July 2025',...experienceBullets];
-    return book(name,[...educationPages,intern],back,group==='Experience'?3:Number.isInteger(index)?2-index:0);
+    if(group==='Experience')return book(group,[intern],back);
+    if(group==='Education')return book(group,educationPages,back);
+    return book(name,[...educationPages,intern],back);
   }
   if(name==='Skills'){
-    change('SKILLS',back);const box=panel('Enchanting · Skills','panel'),detail=node('p'),grid=node('div','','slots');box.append(Appearance.item('enchanted_book'),grid,detail);
-    const groups=[skills.slice(0,20),skills.slice(20,26),skills.slice(26)];
-    const draw=i=>{grid.replaceChildren();detail.textContent='';for(const skill of groups[i])iconSlot(grid,['redstone','book','iron_pickaxe'][i],skill,()=>detail.textContent=skill+' · '+['Web & interfaces','Data & AI','Tools & systems'][i])};
-    ['Web & interfaces','Data & AI','Tools & systems'].forEach((l,i)=>button(box,l,()=>draw(i)));draw(index??0);button(box,'Done',back);return;
+    change('SKILLS',back);
+    const box=panel('Skills','skills-modal');
+    box.setAttribute('role','dialog');
+    box.setAttribute('aria-modal','true');
+    box.setAttribute('aria-label','Skills');
+    for(const category of skillGroups){
+      const group=node('section','','skill-group');
+      const tiles=node('div','','skill-tiles');
+      for(const skill of category.names)tiles.append(node('div',skill,'skill-tile'));
+      group.append(node('h3',category.name),tiles);
+      box.append(group);
+    }
+    button(box,'Done',back).focus();
+    return;
   }
-  const chest=()=>section('Projects',back);
-  function project(i){const [title,desc,tech,repo,live]=projects[i];book(title,[[title,desc],['Technology stack',tech],['Project links',['Repository',repo],...(live?[['Live demonstration',live]]:[])]],chest)}
-  if(Number.isInteger(index))return project(index);
-  container('Projects',[...projects.map(([title,desc],i)=>[['redstone','paper','compass','book','emerald','diamond','iron_pickaxe'][i],title+' — '+desc,()=>project(i)]),['enchanted_book','Certificates',()=>book('Certificates',certificates.map(([t,p,url])=>[t,p+' · 2025',['View credential',url]]),chest)]],back);
+  if(name==='Projects'){
+    const current=Number.isInteger(index)&&projects[index]?index:0;
+    const [title,description,tech,repo,live]=projects[current];
+    change('PROJECTS',back);
+    const box=panel(title,'skills-modal projects-modal');
+    box.setAttribute('role','dialog');
+    box.setAttribute('aria-modal','true');
+    box.setAttribute('aria-label',title);
+    box.append(node('p',description),node('h3','Technologies'),node('p',tech));
+    const links=node('div','','project-links');
+    for(const [label,url] of [['GitHub repository',repo],['Live demo',live]]){
+      if(!url)continue;
+      const link=node('a',label);
+      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+      links.append(link);
+    }
+    box.append(links);
+    const nav=node('nav','','project-nav');
+    nav.setAttribute('aria-label','Project navigation');
+    const previous=button(nav,'',()=>section('Projects',back,current-1));
+    previous.className='project-previous';
+    previous.setAttribute('aria-label','Previous project');
+    previous.disabled=current===0;
+    nav.append(node('span',(current+1)+' / '+projects.length));
+    const next=button(nav,'',()=>section('Projects',back,current+1));
+    next.className='project-next';
+    next.setAttribute('aria-label','Next project');
+    next.disabled=current===projects.length-1;
+    box.append(nav);
+    button(box,'Done',back).focus();
+  }
 }
+function itemLabel(item){return item==='map'?'Island Map':'Island Guide'}
+
+function showIslandMap(){
+  change('MAP',resume);
+  const box=panel('Island Map','panel island-map');
+  const map=node('div','','island-map-art');
+  const land=node('canvas');
+  land.width=land.height=40;
+  land.setAttribute('aria-label','Map of the island, north at the top');
+  const ctx=land.getContext('2d');
+  for(let z=-20;z<20;z++)for(let x=-20;x<20;x++){
+    const y=elevation(x,z);
+    const tile=blocks.get(key(x,y-1,z));
+    if(!tile)continue;
+    const colors={grass_block:'#78974f',coarse_dirt:'#a78359',gravel:'#a39b88',
+      cobblestone:'#797871',stone_bricks:'#95938a',spruce_planks:'#91683e',oak_planks:'#b38a5a'};
+    ctx.fillStyle=colors[tile.id]||'#96927c';
+    ctx.fillRect(x+20,z+20,1,1);
+  }
+  map.append(land);
+  function marker(label,x,z,className){
+    const dot=node('span',label,className);
+    dot.style.left=((x+20)*2.5)+'%';
+    dot.style.top=((z+20)*2.5)+'%';
+    map.append(dot);
+  }
+  const legend=node('ol');
+  for(const [i,region] of islandRegions.entries()){
+    const [x,,z]=CONFIG.origins[region.origin];
+    marker(String(i+1),x+.5,z+.5,'map-marker');
+    legend.append(node('li',region.name));
+  }
+  marker('',Math.max(-19,Math.min(19,px)),Math.max(-19,Math.min(19,pz)),'map-marker map-player');
+  box.append(map,node('p','Red marker: your location'),legend);
+  button(box,'Done',resume).focus();
+}
+
 function refreshHud(){
-  const bar=document.querySelector('#hotbar');bar.replaceChildren();for(let i=0;i<9;i++){const b=iconSlot(bar,inventory[i],inventory[i]?'Island Guide':'Slot '+(i+1),()=>select(i));b.classList.toggle('selected',i===selected)}
+  const bar=document.querySelector('#hotbar');bar.replaceChildren();for(let i=0;i<9;i++){const b=iconSlot(bar,inventory[i],inventory[i]?itemLabel(inventory[i]):'Slot '+(i+1),()=>select(i));b.classList.toggle('selected',i===selected)}
   Appearance.hand(!!inventory[selected]);
 }
 let nameTimer;
-function select(i){selected=(i+9)%9;refreshHud();const n=document.querySelector('#item-name');n.textContent=inventory[selected]?'Island Guide':'';clearTimeout(nameTimer);nameTimer=setTimeout(()=>n.textContent='',1200)}
+function select(i){selected=(i+9)%9;refreshHud();const n=document.querySelector('#item-name');n.textContent=inventory[selected]?itemLabel(inventory[selected]):'';clearTimeout(nameTimer);nameTimer=setTimeout(()=>n.textContent='',1200)}
 function bag(){
   change('INVENTORY',resume);const box=panel('Inventory','panel inventory');
   const armor=node('div','','armor');for(let i=0;i<4;i++)iconSlot(armor,null,'Armor',()=>{}).disabled=true;
@@ -113,17 +266,60 @@ function bag(){
   const moveItem=i=>{if(from===null)return;if(from!==i)[inventory[from],inventory[i]]=[inventory[i],inventory[from]];from=null;bag();refreshHud()};
   for(const indices of [Array.from({length:27},(_,i)=>i+9),Array.from({length:9},(_,i)=>i)]){
     const grid=node('div','','slots');box.append(grid);
-    for(const i of indices){const b=iconSlot(grid,inventory[i],inventory[i]?'Island Guide':'Empty slot',()=>{if(from!==null)moveItem(i);else if(inventory[i]){from=i;b.classList.add('selected')}});b.draggable=!!inventory[i];b.ondragstart=e=>{from=i;e.dataTransfer.setData('text/plain',String(i))};b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();moveItem(i)}}
+    for(const i of indices){const b=iconSlot(grid,inventory[i],inventory[i]?itemLabel(inventory[i]):'Empty slot',()=>{if(from!==null)moveItem(i);else if(inventory[i]){from=i;b.classList.add('selected')}});b.draggable=!!inventory[i];b.ondragstart=e=>{from=i;e.dataTransfer.setData('text/plain',String(i))};b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();moveItem(i)}}
   }button(box,'Done',resume);
 }
-function worldUse(){
-  if(mode!=='PLAYING'||falling)return;Appearance.swing();const t=targetBlock();
+const workstationTitles={
+  crafting_table:'Crafting Table',
+  furnace:'Furnace',
+  blast_furnace:'Blast Furnace'
+};
+
+function openWorkstation(id){
+  const title=workstationTitles[id];
+  if(!title)return false;
+  change('WORKSTATION',resume);
+  const box=panel(title,'panel workstation');
+  box.setAttribute('role','dialog');
+  box.setAttribute('aria-modal','true');
+  box.setAttribute('aria-label',title);
+  const row=node('div','','workstation-row');
+  const inputs=node('div','',id==='crafting_table'?'craft-grid':'furnace-inputs');
+  const isCrafting=id==='crafting_table';
+  const count=isCrafting?9:2;
+  for(let i=0;i<count;i++){
+    const label=isCrafting?'Crafting input '+(i+1):i===0?'Ingredient':'Fuel';
+    iconSlot(inputs,null,label,()=>{}).disabled=true;
+  }
+  const arrow=node('span','','workstation-arrow');
+  arrow.setAttribute('aria-hidden','true');
+  row.append(inputs,arrow);
+  iconSlot(row,null,'Output',()=>{}).disabled=true;
+  box.append(row,node('h3','Inventory'));
+  const slots=node('div','','slots');
+  for(const item of [...inventory.slice(9),...inventory.slice(0,9)])
+    iconSlot(slots,item,item?itemLabel(item):'Empty slot',()=>{}).disabled=true;
+  box.append(slots);
+  button(box,'Done',resume).focus();
+  return true;
+}
+
+function worldUse(event){
+  if(mode!=='PLAYING'||falling)return;Appearance.swing();const t=targetBlock(event);
   if(t&&useTarget(t))return;
   if(t?.station&&t.station.name!=='Spawn')return section(t.station.name,resume,t.station.index,t.station.group);
   if(t&&['chest','barrel'].includes(t.id))return container(t.id==='chest'?'Chest':'Barrel',[],resume);
+  if(inventory[selected]==='map')return showIslandMap();
   if(inventory[selected])book('Island Guide',pagesGuide,resume);
 }
 document.addEventListener('keydown',e=>{
+  if((mode==='BOOK'||mode==='PROJECTS')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+    e.preventDefault();
+    const prefix=mode==='BOOK'?'.book-':'.project-';
+    const arrow=prefix+(e.key==='ArrowLeft'?'previous':'next');
+    screenRoot.querySelector(arrow)?.click();
+    return;
+  }
   if(e.repeat&&['Escape','KeyE'].includes(e.code))return;
   if(e.code==='Escape'){e.preventDefault();if(mode==='PLAYING')paused();else backAction?.();return}
   if(e.code==='KeyE'&&mode==='INVENTORY'){e.preventDefault();resume();return}
@@ -134,13 +330,39 @@ document.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{keys.clear();if(mode==='PLAYING')paused()});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='PLAYING')paused()});
 const surface=document.querySelector('#world');
-surface.oncontextmenu=e=>{if(mode==='PLAYING')e.preventDefault()};
-surface.onmousedown=e=>{if(mode!=='PLAYING')return;if(e.button===2)worldUse();if(e.button===0){Appearance.swing();requestLock()}};
+const minecraftApp=document.querySelector('#minecraft-app');
+function suppressGameContextMenu(event){
+  event.preventDefault();
+}
+function mountContextMenuHandler(){
+  minecraftApp.addEventListener('contextmenu',suppressGameContextMenu,{capture:true});
+}
+function unmountContextMenuHandler(){
+  minecraftApp.removeEventListener('contextmenu',suppressGameContextMenu,{capture:true});
+}
+mountContextMenuHandler();
+window.addEventListener('pagehide',unmountContextMenuHandler);
+window.addEventListener('pageshow',mountContextMenuHandler);
+surface.onmousedown=e=>{
+  if(mode!=='PLAYING'||falling)return;
+  if(e.button===0||e.button===2)e.preventDefault();
+  if(e.button===2){
+    worldUse(e);
+  }
+  if(e.button===0){
+    Appearance.swing();
+    const target=targetBlock(e);
+    // The table is a read-only portfolio display, so a regular click opens it too.
+    if(target&&(target.id==='enchanting_table'||target.id==='lectern'||target.id==='spruce_door'||target.id.startsWith('contact_')||workstationTitles[target.id])&&useTarget(target))return;
+    requestLock();
+  }
+};
 surface.onwheel=e=>{if(mode==='PLAYING'){e.preventDefault();select(selected+Math.sign(e.deltaY))}};
 function mouseLook(dx,dy){if(mode!=='PLAYING'||falling)return;yaw+=dx*.0025*settings.sensitivity;pitch=Math.max(-1.53,Math.min(1.53,pitch-dy*.0025*settings.sensitivity*(settings.invert?-1:1)))}
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===surface)mouseLook(e.movementX,e.movementY)});
-surface.onpointermove=e=>{if(e.buttons&&!document.pointerLockElement)mouseLook(e.movementX,e.movementY)};
-document.querySelector('#use').onclick=worldUse;document.querySelector('#bag').onclick=bag;document.querySelector('#pause').onclick=paused;
-for(const b of document.querySelectorAll('[data-k]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.k)};b.onlostpointercapture=()=>keys.delete(b.dataset.k)}
-function progress(percent){screenRoot.replaceChildren();const box=panel('','loading');box.id='loading';box.append(node('p',percent+'%'));const grid=node('canvas');grid.width=grid.height=32;const ctx=grid.getContext('2d');for(let i=0;i<1024;i++){const x=i%32,y=i>>5,d=Math.max(Math.abs(x-15.5),Math.abs(y-15.5))/16,edge=Math.sqrt(percent/100);ctx.fillStyle=d<edge-.1?'white':d<edge?'#65d970':d<edge+.08?'#bc793d':'#525252';ctx.fillRect(x,y,1,1)}box.append(grid)}
+surface.onpointermove=e=>{if((e.buttons&1)&&!document.pointerLockElement)mouseLook(e.movementX,e.movementY)};
+document.querySelector('#use').onclick=()=>worldUse();document.querySelector('#bag').onclick=bag;document.querySelector('#pause').onclick=paused;
+for(const b of document.querySelectorAll('[data-k]')){b.onpointerdown=e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);keys.add(b.dataset.k)};b.onlostpointercapture=()=>keys.delete(b.dataset.k)}
+function progress(percent){screenRoot.replaceChildren();const box=panel('','loading');box.id='loading';box.append(node('p','Creating world'),node('p',percent+'%'));const grid=node('canvas');grid.width=grid.height=32;const ctx=grid.getContext('2d');for(let i=0;i<1024;i++){const x=i%32,y=i>>5,d=Math.max(Math.abs(x-15.5),Math.abs(y-15.5))/16,edge=Math.sqrt(percent/100);ctx.fillStyle=d<edge-.1?'white':d<edge?'#65d970':d<edge+.08?'#bc793d':'#525252';ctx.fillRect(x,y,1,1)}box.append(grid);const bar=node('progress','','loading-track');bar.max=100;bar.value=percent;bar.setAttribute('aria-label','World creation progress');box.append(bar)}
+change('LOADING');
 progress(0);

@@ -1,8 +1,18 @@
+const contacts = [
+  { id: 'github', name: 'GitHub', url: 'https://github.com/manavdhamecha77' },
+  { id: 'email', name: 'Email', url: 'mailto:manavdhamecha77@gmail.com' },
+  { id: 'linkedin', name: 'LinkedIn', url: 'https://www.linkedin.com/in/manavdhamecha/' }
+];
 ﻿const skills = [
   'TypeScript','JavaScript','React','NextJS','Tailwind CSS','Prisma','Supabase','Firebase','PostgreSQL','MySQL',
   'Redis','SQLite','Tanstack Query','Docker','Vercel','Elysia.js','Woo Commerce','Notion','Figma','WordPress',
   'Python','Numpy','Pandas','Matplotlib','Tensorflow','Jupyter Notebooks','Git','GitHub','VSCode','Postman',
   'Npm','Linux','Windows','HTML','CSS','Bash','Latex','C','C++','PHP'
+];
+const skillGroups = [
+  { name: 'Web & Interfaces', names: skills.slice(0, 20) },
+  { name: 'Data & AI', names: skills.slice(20, 26) },
+  { name: 'Tools & Systems', names: skills.slice(26, 40) }
 ];
 const projects = [
   ['Prometheus','AI-powered intelligence platform for smart energy grid management.','NextJS, TypeScript, Python, Pytorch, Ollama, Qwen2.5:3b, MCP, Docker, SQLite','https://github.com/Purv-Kabaria/Prometheus-Adani'],
@@ -12,11 +22,6 @@ const projects = [
   ['Craft Connect','AI-powered marketplace platform.','NextJS, TypeScript, Tailwind CSS, Firebase Auth, Firestore, Gemini 2.0 Flash API','https://github.com/manavdhamecha77/Craft-Connect','https://craft-connect-ruby.vercel.app/'],
   ['Trendora','Fashion, reimagined for the internet.','NextJS, JavaScript, Firebase, Leffa Model, Razorpay API, Readyplayerme API, Gemini 2.0 Flash','https://github.com/GAURAVSVNIT/Namaste.dev','https://namaste-dev.vercel.app/'],
   ['DineEase','Hotel management system built with Django.','Python, Django, HTML, Tailwind CSS, SQLite, Render','https://github.com/manavdhamecha77/Hotel-Management','https://dineease-3ky2.onrender.com/']
-];
-const certificates = [
-  ['Web Wonders 3.0 Winner','Nexus NIT Surat','https://certificate.givemycertificate.com/c/943fb066-852f-45d4-b302-f4860cea273a'],
-  ['Python Essentials','Cisco Networking Academy','https://www.credly.com/badges/94ef0ac6-3d2e-4d67-a1d0-91c6ebe0820d'],
-  ['Introduction to Cybersecurity','Cisco Networking Academy','https://www.credly.com/badges/c89f139a-dcdc-4b90-9083-08537cdb1c2c']
 ];
 const achievements = [
   ['PowerMind Hackathon 2026 Winner','Winner of PowerMind 2026, organized by Adani Group & CDC at NIT Surat, competing against 180+ participants.'],

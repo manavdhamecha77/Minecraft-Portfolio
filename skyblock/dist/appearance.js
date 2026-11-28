@@ -38,7 +38,7 @@
       heldBook=item('written_book');
       Object.assign(heldBook.style,{position:'absolute',width:scale*9+'px',height:scale*9+'px',
         transform:'translate(-60%,-130%) rotateY(25deg) rotateZ(4deg) translateZ('+scale*2+'px)',filter:'drop-shadow(2px 2px #482018)'});
-      rig.append(heldBook);handNode.append(rig);document.body.append(handNode);
+      rig.append(heldBook);handNode.append(rig);document.querySelector("#player-view").append(handNode);
     }
     if(heldBook.hidden===held)rig.animate([{translate:'0 30px'},{translate:'0 0'}],{duration:210});
     heldBook.hidden=!held;
