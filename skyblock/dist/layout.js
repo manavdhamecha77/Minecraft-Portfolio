@@ -72,8 +72,9 @@ function structure(origin) {
   }
   function sign(x,y,z,text,facing='south',hanging=false){
     set(x,y,z,hanging?'spruce_hanging_sign':'spruce_sign',{rotation:{south:0,west:4,north:8,east:12}[facing],attached:false});
-    const [dx,dz]=cardinal[facing],distance=hanging?.067:.047;
-    signs.push({x:ox+x+.5+dx*distance,y:oy+y+(hanging?.31:.83),z:oz+z+.5+dz*distance,text,facing,width:hanging?.78:.91});
+    signs.push({x:ox+x+.5,y:oy+y+(hanging?.3125:.8333),z:oz+z+.5,text,facing,
+      mount:hanging?'hanging':'standing',surfaceOffset:hanging?.067:.047,
+      width:hanging?.875:1,textHeight:hanging?.20:.22});
   }
   function lantern(x,y,z,hanging=false){set(x,y,z,'lantern',{hanging})}
   function beam(x,y,z,n,axis='y'){line(x,y,z,+(axis==='x'),+(axis==='y'),+(axis==='z'),n,'stripped_spruce_log',{axis})}
@@ -96,7 +97,7 @@ function pavilion(origin){
   roof(3,-3,3,4);
   for(const x of [-2,2])lantern(x,2,0,true);
   sign(0,2,2,'Manav Dhamecha','south',true);
-  set(-1,0,-1,'lectern',{facing:'south'});point(-1,0,-1,'Spawn','Welcome guide');
+  set(-1,0,-1,'bell',{facing:'south',attachment:'floor'});
   set(2,0,0,'spruce_slab',{type:'top'});set(2,1,0,'potted_poppy');
   set(2,0,-3,'oak_leaves');set(-2,0,-3,'oak_leaves');
   for(const x of [-1,0,1])set(x,-1,-3,'stone_brick_stairs',{facing:'south'});
@@ -161,15 +162,17 @@ function workshop(origin) {
   set(-3,0,0,'anvil',{facing:'east'});set(3,0,-2,'barrel');set(3,1,-2,'lantern');
   for(const x of [-3,3])lantern(x,2,3,true);
   sign(0,2,3,'The Smithy','south',true);
+  for(const x of [-3,-2,-1,0,3])point(x,0,-2,'Projects','Projects');
   const projectsData=projects;
   const frameItems=['redstone','ender_pearl','comparator','clock','emerald','leather','bread'];
   for(let i=0;i<projectsData.length;i++){
     const x=i-3;
     set(x,0,1,'spruce_planks');
     set(x,1,1,'spruce_sign',{rotation:0});
-    signs.push({x:origin[0]+x+.5,y:origin[1]+1.83,z:origin[2]+1.55,text:projectsData[i][0],facing:'south',width:.92});
+    signs.push({x:origin[0]+x+.5,y:origin[1]+1.8333,z:origin[2]+1.5,text:projectsData[i][0],facing:'south',mount:'standing',surfaceOffset:.047,width:1,textHeight:.22});
     set(x,0,0,'display_'+frameItems[i],{map:false});
     point(x,1,1,'Projects',projectsData[i][0],i,'Projects');
+    point(x,0,0,'Projects',projectsData[i][0],i,'Projects');
   }
 }
 function journeyGarden(origin){
@@ -193,6 +196,7 @@ function postalStation(origin){
   for(let x=-2;x<=2;x++){set(x,3,3,x%2===0?'red_wool':'white_wool');set(x,3,-3,x%2===0?'red_wool':'white_wool')}
   line(-1,0,1,1,0,0,3,'spruce_slab',{type:'top'});set(1,1,1,'chest');
   set(-1,0,-1,'barrel');set(-1,1,-1,'barrel');set(1,0,-1,'barrel');
+  for(const [x,y] of [[-1,0],[-1,1],[1,0]])point(x,y,-1,'Contact','Island Post');
   sign(0,2,3,'Island Post','south',true);lantern(-1,3,1,true);
   set(-1,1,1,'potted_fern');point(1,1,1,'Contact','GitHub mailbox');
 }

@@ -68,23 +68,29 @@ function buildAtlas(signTexts) {
   ctx.fillRect(0, cloudRow * 16, 16, 16);
 
   return Promise.all(promises).then(() => {
-    // Draw sign label tiles
+    // The pack model supplies the board, post, and chains. Transparent pixel
+    // glyphs overlay the board without covering its wood texture.
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "4px Island, monospace";
     for (const [text, row] of labelSlots) {
-      ctx.fillStyle = '#8b6914';
-      ctx.fillRect(0, row * 16, 16, 16);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 3px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const words = text.split(' ');
-      if (words.length <= 2) {
-        ctx.fillText(text.substring(0, 10), 8, row * 16 + 8);
-      } else {
-        ctx.fillText(words.slice(0, 2).join(' '), 8, row * 16 + 5);
-        ctx.fillText(words.slice(2).join(' '), 8, row * 16 + 11);
+      ctx.clearRect(0, row * 16, 16, 16);
+      ctx.fillStyle = "#352719";
+      const words = text.trim().split(/\\s+/);
+      const lines = [];
+      let line = "";
+      for (const word of words) {
+        for (const piece of (word.match(/.{1,6}/g) || [""])) {
+          const candidate = line ? line + " " + piece : piece;
+          if (candidate.length > 6 && line) { lines.push(line); line = piece; }
+          else line = candidate;
+        }
       }
+      if (line) lines.push(line);
+      const visible = lines.slice(0, 3);
+      const firstY = row * 16 + 8 - (visible.length - 1) * 2;
+      visible.forEach((value, index) => ctx.fillText(value, 8, firstY + index * 4, 15));
     }
-
     atlasTextureObj = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, atlasTextureObj);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
@@ -604,6 +610,9 @@ buildAtlas(signTexts).then(() => {
   gl.uniform1f(uTotalRows, totalRows);
 
   worldReady = true;
+  progress(100);
+  refreshHud();
+  showTitle();
   console.log('[INIT] ✓✓✓ World ready! Rendering should begin. ✓✓✓');
   
   // Force a render frame
@@ -617,71 +626,33 @@ buildAtlas(signTexts).then(() => {
 
 // ─── Player State ─────────────────────────────────────────────────────────────
 const keys = new Set();
-const dialog = document.querySelector('dialog');
-const hint   = document.querySelector('#hint');
 let active = false, falling = false;
 let px, py, pz, yaw, pitch, vy, ground, nearStation, lastTime = 0;
-
 function reset() {
   [px, py, pz] = CONFIG.spawn;
-  yaw = 0; pitch = 0; vy = 0; ground = false; // Changed pitch from -0.1 to 0
-  keys.clear(); nearStation = null; hint.textContent = '';
-  console.log('[RESET] Spawn:', [px, py, pz], 'Yaw:', yaw, 'Pitch:', pitch);
+  yaw = 0; pitch = 0; vy = 0; ground = false;
+  keys.clear(); nearStation = null;
 }
 reset();
-
-function overview() {
-  active = false; keys.clear();
-  document.body.classList.remove('playing');
-  if (document.pointerLockElement) document.exitPointerLock();
+function targetBlock() {
+  const dx=Math.sin(yaw)*Math.cos(pitch),dy=Math.sin(pitch),dz=-Math.cos(yaw)*Math.cos(pitch);
+  for(let d=.15;d<=4.5;d+=.08){
+    const x=Math.floor(px+dx*d),y=Math.floor(py+1.62+dy*d),z=Math.floor(pz+dz*d),hit=blocks.get(key(x,y,z));
+    if(hit)return {...hit,x,y,z,distance:d};
+  }
+  return null;
 }
-function lock() {
-  if (matchMedia('(pointer:fine)').matches) canvas.requestPointerLock?.()?.catch?.(() => {});
+function useTarget(target) {
+  const station=stations.find(s=>Math.hypot((s.x-.5)-target.x,(s.z-.5)-target.z)<1.15&&Math.abs(s.y-target.y)<2.2);
+  if(station){section(station.name,resume,station.index,station.group);return true;}
+  if(target.id==='enchanting_table'){section('Skills',resume);return true;}
+  return false;
 }
-
-document.querySelector('#enter').onclick = () => {
-  reset(); active = true;
-  document.body.classList.add('playing');
-  document.querySelector('#guide').classList.remove('open');
-  lock();
-  window.justEntered = window.frameCount || 0;
-  console.log('[ENTER] Entered world at frame', window.frameCount);
-};
-document.querySelector('#help').onclick = () => document.querySelector('#guide').classList.toggle('open');
-
-function interact() {
-  if (!active || !nearStation || dialog.open) return;
-  keys.clear();
-  renderStation(nearStation.name);
-  dialog.showModal();
-  if (document.pointerLockElement) document.exitPointerLock();
-}
-document.querySelector('#close').onclick = () => dialog.close();
-dialog.onclose = () => { if (active) lock(); };
-document.querySelector('#use').onclick = interact;
-
-onkeydown = e => {
-  if (e.code === 'Escape' && !dialog.open) { overview(); return; }
-  if (active && !dialog.open) { e.preventDefault(); keys.add(e.code); if (e.code === 'KeyE') interact(); }
-};
-onkeyup = e => keys.delete(e.code);
-onblur  = () => keys.clear();
-canvas.onclick = () => { if (active && !dialog.open) lock(); };
-
-function look(dx, dy) {
-  yaw += dx * 0.0025;
-  pitch = Math.max(-1.5, Math.min(1.5, pitch - dy * 0.0025));
-}
-onmousemove = e => { if (active && document.pointerLockElement === canvas && !falling) look(e.movementX, e.movementY); };
-canvas.onpointermove = e => { if (active && e.buttons && document.pointerLockElement !== canvas) look(e.movementX, e.movementY); };
-document.querySelectorAll('[data-k]').forEach(b => {
-  b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys.add(b.dataset.k); };
-  b.onlostpointercapture = () => keys.delete(b.dataset.k);
-});
-
+function restoreDoors(){}
+canvas.onclick=()=>{if(mode==='PLAYING'&&!document.pointerLockElement)requestLock()};
 // ─── Physics ──────────────────────────────────────────────────────────────────
 function move(dt) {
-  if (falling || dialog.open) return;
+  if (falling || mode!=='PLAYING') return;
   const sneaking  = keys.has('ShiftLeft') || keys.has('ShiftRight');
   const sprinting = keys.has('ControlLeft') || keys.has('ControlRight');
   const speed = sneaking ? 1.5 : sprinting ? 6.1 : 4.3;
@@ -711,41 +682,18 @@ function move(dt) {
   }
 
   nearStation = stations.find(s => Math.hypot(px - s.x, pz - s.z) < 3.5 && Math.abs(py - s.y) < 3);
-  hint.textContent = nearStation ? 'E · ' + nearStation.name : '';
+  Appearance.walk(ix!==0||iz!==0);
 
   if (py < CONFIG.deathY) {
-    falling = true;
+    falling = true; keys.clear();
     document.querySelector('#death').classList.add('active');
-    setTimeout(() => { reset(); falling = false; document.querySelector('#death').classList.remove('active'); }, 850);
+    setTimeout(() => { reset(); falling = false; active=mode==='PLAYING'; document.querySelector('#death').classList.remove('active'); }, 850);
   }
 }
 
 // ─── Render Loop ──────────────────────────────────────────────────────────────
 const projMat = mat4(), viewMat = mat4(), mvpMat = mat4();
 const tmpMat = mat4();
-
-// Debug overlay
-const debugDiv = document.createElement('div');
-debugDiv.style.cssText = 'position:fixed;top:10px;left:10px;background:rgba(0,0,0,0.9);color:#0f0;padding:15px;font:14px monospace;z-index:10000;border:2px solid #0f0;';
-document.body.appendChild(debugDiv);
-let debugInterval = setInterval(() => {
-  debugDiv.innerHTML = `
-<b style="color:#ff0">DEBUG STATUS</b><br>
-worldReady: <b>${worldReady}</b><br>
-blocks: ${blocks.size}<br>
-stations: ${stations.length}<br>
-countOpaque: <b>${countOpaque}</b><br>
-countClouds: ${countClouds}<br>
-countTransparent: ${countTransparent}<br>
-gl: ${gl ? '<span style="color:#0f0">OK</span>' : '<span style="color:#f00">NULL</span>'}<br>
-atlas: ${atlasTextureObj ? '<span style="color:#0f0">OK</span>' : '<span style="color:#f00">NULL</span>'}<br>
-${worldReady ? '<span style="color:#0f0">✓ SHOULD BE RENDERING</span>' : '<span style="color:#ff0">... loading ...</span>'}
-  `.trim();
-  if (worldReady && countOpaque > 0) {
-    clearInterval(debugInterval);
-    setTimeout(() => debugDiv.style.display = 'none', 3000);
-  }
-}, 200);
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -792,7 +740,7 @@ function frame(now) {
 
   const aspect = w / h;
   if (active) {
-    perspective(projMat, 1.22, aspect, 0.1, 220); // 70 degrees FOV (Minecraft default)
+    perspective(projMat, 2*Math.atan(Math.tan((settings.fov||70)*Math.PI/360)), aspect, 0.1, 220);
     viewMatrix(viewMat, [eyeX, eyeY, eyeZ], yaw, pitch);
     
     if (window.justEntered && window.frameCount < window.justEntered + 3) {

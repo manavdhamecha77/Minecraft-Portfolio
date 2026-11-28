@@ -138,7 +138,7 @@ Navigate to: **http://localhost:8000**
 
 ### Experience & Education
 - Fastrac Internship (Software Engineer)
-- SVNIT Surat (B.Tech AI, CGPA 8.57)
+- SVNIT Surat (B.Tech AI, CGPA 8.73)
 - School Education
 
 ### Contact

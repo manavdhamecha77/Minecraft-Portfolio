@@ -110,9 +110,23 @@ function compileWorld(layer){
   }
   const uv=[[0,0],[1,0],[1,1],[0,1]],white=[1,1,1],bright=[1,1,1,1];
   for(const sign of signs){
-    const n=normals[sign.facing||'south'],r=[n[2],0,-n[0]],w=sign.width||.95,h=w*.25;
-    const pts=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,b])=>[sign.x+r[0]*w*a/2+n[0]*.003,sign.y+h*b/2,sign.z+r[2]*w*a/2+n[2]*.003]);
-    addQuad(opaque,pts,uv,layer('label:'+sign.text),white,bright);
+    const n=normals[sign.facing||"south"];
+    const w=sign.width||.92, h=sign.textHeight||.20;
+    const slot=layer("label:"+sign.text);
+    const drawTextFace=(normal,back=false)=>{
+      const right=[normal[2],0,-normal[0]];
+      const offset=sign.surfaceOffset||.047;
+      let pts=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,b])=>[
+        sign.x+right[0]*w*a/2+normal[0]*offset,
+        sign.y+h*b/2,
+        sign.z+right[2]*w*a/2+normal[2]*offset
+      ]);
+      let tex=uv;
+      if(back){pts=[pts[1],pts[0],pts[3],pts[2]];tex=[[1,0],[0,0],[0,1],[1,1]]}
+      addQuad(transparent,pts,tex,slot,white,bright);
+    };
+    drawTextFace(n);
+    drawTextFace(n.map(v=>-v),true);
   }
   for(const e of effects){
     const smoke=e.type==='smoke';

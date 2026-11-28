@@ -15,7 +15,7 @@ stone_brick_stairs stone_brick_slab spruce_trapdoor spruce_door stripped_spruce_
 glass_pane spruce_fence spruce_fence_gate lantern iron_chain torch lectern bookshelf enchanting_table
 anvil blast_furnace furnace crafting_table barrel chest red_bed flower_pot potted_poppy potted_fern
 poppy dandelion oxeye_daisy cornflower short_grass tall_grass fern amethyst_cluster red_wool white_wool
-cobblestone_wall stone_button spruce_sign spruce_hanging_sign vine lava_cauldron item_frame
+cobblestone_wall stone_button spruce_sign spruce_hanging_sign spruce_wall_sign spruce_wall_hanging_sign bell vine lava_cauldron item_frame
 """.split()
 DISPLAY_ITEMS = "redstone ender_pearl comparator clock emerald leather bread paper iron_pickaxe".split()
 
@@ -159,6 +159,7 @@ class ResourcePack:
             refs = read(self.assets / "particles" / (effect + ".json"))["textures"]
             self.data["particles"][effect] = [self.texture("particle/" + identifier(ref)) for ref in refs]
         self.texture("gui/sprites/hud/crosshair")
+        self.texture("font/ascii")
         return self.data
 
 
