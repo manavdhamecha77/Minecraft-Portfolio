@@ -1,1 +1,19 @@
-﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manav Dhamecha</title><link rel="stylesheet" href="style.css?v=portfolio-menu-1"></head><body><div id="minecraft-app"><canvas id="world"></canvas><div id="player-view" hidden><div id="region-label"></div><div id="crosshair"></div><div id="item-name"></div><div id="hotbar"></div><section id="touch"><button data-k="KeyW">▲</button><button data-k="KeyA">◀</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button><button data-k="Space">Jump</button><button id="use">Use</button><button id="bag">Inventory</button><button id="pause">Ⅱ</button></section></div><div id="screen"></div></div><script src="resources.js"></script><script src="portfolio.js?v=contact-frames-1"></script><script src="layout.js?v=island-map-1"></script><script src="mesh.js?v=doors-1"></script><script src="appearance.js?v=skills-book-4"></script><script src="interface.js?v=portfolio-menu-1"></script><script src="game.js?v=island-map-1"></script></body></html>
+﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Manav Dhamecha</title><link rel="stylesheet" href="style.css?v=touch-hud-1"></head><body><div id="minecraft-app"><canvas id="world"></canvas><div id="player-view" hidden><div id="region-label"></div><div id="crosshair"></div><div id="game-hud">
+  <div id="item-name"></div>
+  <div id="hotbar"></div>
+  <section id="touch" aria-label="Touch controls">
+    <button type="button" class="touch-menu" aria-label="Pause menu"><span></span></button>
+    <div class="touch-dpad" role="group" aria-label="Movement">
+      <button type="button" class="touch-forward" data-touch-key="KeyW" aria-label="Move forward"><span></span></button>
+      <button type="button" class="touch-left" data-touch-key="KeyA" aria-label="Move left"><span></span></button>
+      <button type="button" class="touch-sneak" data-touch-key="ShiftLeft" aria-label="Sneak"><span></span></button>
+      <button type="button" class="touch-right" data-touch-key="KeyD" aria-label="Move right"><span></span></button>
+      <button type="button" class="touch-back" data-touch-key="KeyS" aria-label="Move backward"><span></span></button>
+    </div>
+    <div class="touch-actions" role="group" aria-label="Actions">
+      <button type="button" class="touch-use" aria-label="Interact"><span></span></button>
+      <button type="button" class="touch-jump" data-touch-key="Space" aria-label="Jump"><span></span></button>
+    </div>
+    <button type="button" class="touch-inventory" aria-label="Inventory"><span></span></button>
+  </section>
+</div></div><div id="screen"></div></div><script src="resources.js"></script><script src="portfolio.js?v=contact-frames-1"></script><script src="layout.js?v=island-map-1"></script><script src="mesh.js?v=doors-1"></script><script src="appearance.js?v=skills-book-4"></script><script src="interface.js?v=touch-hud-1"></script><script src="game.js?v=touch-hud-1"></script></body></html>

@@ -117,7 +117,81 @@ body[data-mode="TITLE"] #screen { display: block; }
 #crosshair,#aim{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(15 * var(--pixel));height:calc(15 * var(--pixel));font-size:0;background:url(ui/crosshair.png) center/contain;pointer-events:none;mix-blend-mode:difference}
 #item-name{position:absolute;bottom:calc(27 * var(--pixel));width:100%;text-align:center;pointer-events:none;text-shadow:2px 2px #333}
 #loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;background:#555 url(ui/dirt.png) 0 0/64px 64px;background-blend-mode:multiply}#death{display:none}#death.active{display:grid;place-items:center;position:absolute;inset:0;background:#5222;color:white}
-#touch{display:none;position:fixed;left:8px;bottom:55px}@media(pointer:coarse){.playing #touch{display:block}}
+#game-hud{display:contents}
+#touch{display:none}
+.playing.touch-gameplay #game-hud{
+  display:block;position:fixed;z-index:2;
+  inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  container-type:inline-size;pointer-events:none;
+}
+.playing.touch-gameplay #touch{display:block}
+.playing.touch-gameplay #game-hud :is(button,#hotbar){
+  pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+.touch-gameplay #hotbar{bottom:8px;width:218px;height:26px}
+.touch-gameplay #hotbar>*{flex:0 0 24px;width:24px;height:24px}
+.touch-gameplay #hotbar img{width:20px;height:20px}
+.touch-gameplay #hotbar>.selected:after{inset:-2px}
+.touch-gameplay #item-name{bottom:39px;font-size:12px}
+.touch-gameplay #region-label{top:calc(env(safe-area-inset-top) + 52px)}
+
+#touch button{
+  display:grid;place-items:center;width:44px;height:44px;padding:0;min-height:0;
+  border:2px solid;border-color:#ffffffa6 #1a1a1abd #1a1a1abd #ffffffa6;
+  background:#29292972;box-shadow:inset 0 0 0 1px #ffffff28;
+}
+#touch button:is(.held,:active){
+  background:#8d8d8d99;border-color:#1a1a1abd #ffffffa6 #ffffffa6 #1a1a1abd;
+}
+#touch button:focus-visible{outline:2px solid white;outline-offset:1px}
+#touch button span{
+  display:block;width:18px;height:18px;background:#e7e7e7;
+  clip-path:polygon(44.44% 11.11%,55.56% 11.11%,55.56% 22.22%,66.67% 22.22%,66.67% 33.33%,77.78% 33.33%,77.78% 44.44%,88.89% 44.44%,88.89% 55.56%,66.67% 55.56%,66.67% 88.89%,33.33% 88.89%,33.33% 55.56%,11.11% 55.56%,11.11% 44.44%,22.22% 44.44%,22.22% 33.33%,33.33% 33.33%,33.33% 22.22%,44.44% 22.22%);
+}
+.touch-dpad{
+  position:absolute;left:10px;bottom:60px;
+  display:grid;grid-template:repeat(3,44px)/repeat(3,44px);gap:2px;
+}
+.touch-forward{grid-area:1/2}
+.touch-left{grid-area:2/1}
+.touch-sneak{grid-area:2/2}
+.touch-right{grid-area:2/3}
+.touch-back{grid-area:3/2}
+.touch-left span{transform:rotate(-90deg)}
+.touch-right span{transform:rotate(90deg)}
+.touch-back span{transform:rotate(180deg)}
+#touch .touch-sneak span{clip-path:none;background:transparent;border:3px solid #e7e7e7;width:14px;height:14px}
+.touch-actions{position:absolute;right:10px;bottom:60px;display:grid;gap:6px}
+#touch .touch-use span{
+  clip-path:none;
+  background:linear-gradient(#e7e7e7 0 0) top center/2px 5px no-repeat,
+    linear-gradient(#e7e7e7 0 0) bottom center/2px 5px no-repeat,
+    linear-gradient(#e7e7e7 0 0) center left/5px 2px no-repeat,
+    linear-gradient(#e7e7e7 0 0) center right/5px 2px no-repeat,
+    linear-gradient(#e7e7e7 0 0) center/4px 4px no-repeat;
+}
+#touch .touch-jump span{transform:translateY(-3px)}
+#touch .touch-jump{position:relative}
+#touch .touch-jump::after{content:"";position:absolute;bottom:10px;width:14px;height:2px;background:#e7e7e7}
+#touch .touch-menu{
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);width:40px;height:34px;
+}
+#touch .touch-menu span{
+  width:12px;height:14px;clip-path:none;
+  background:linear-gradient(to right,#e7e7e7 4px,transparent 4px 8px,#e7e7e7 8px);
+}
+#touch .touch-inventory{
+  position:absolute;bottom:8px;left:calc(50% + 113px);width:34px;height:26px;
+}
+#touch .touch-inventory span{
+  width:16px;height:4px;clip-path:none;
+  background:linear-gradient(to right,#e7e7e7 4px,transparent 4px 6px,#e7e7e7 6px 10px,transparent 10px 12px,#e7e7e7 12px);
+}
+@container (width < 304px){
+  #touch .touch-inventory{bottom:40px;left:50%;transform:translateX(-50%)}
+  .touch-dpad,.touch-actions{bottom:72px}
+  .touch-gameplay #item-name{bottom:70px}
+}
 #view-hand{position:fixed;right:3vw;bottom:-12vh;width:min(36vw,340px);height:44vh;perspective:500px;pointer-events:none;z-index:1;transform-origin:bottom right}
 .hand-rig,.skin-model,.skin-part{position:absolute;transform-style:preserve-3d}.hand-rig{bottom:0;right:20%;transform:rotateX(-20deg) rotateY(-31deg) rotateZ(-33deg);animation:breathe 4s ease-in-out infinite alternate}.hand-rig.walking{animation:walk .48s ease-in-out infinite alternate}
 @keyframes breathe{to{translate:0 3px}}@keyframes walk{to{translate:-5px 10px}}.skin-face{position:absolute;left:50%;top:50%;background-repeat:no-repeat;image-rendering:pixelated;backface-visibility:hidden}

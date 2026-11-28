@@ -704,11 +704,11 @@ function resolveVertical(x, z, clearY, blockedY) {
 
 function move(dt) {
   if (falling || mode!=='PLAYING') return;
-  const sneaking  = keys.has('ShiftLeft') || keys.has('ShiftRight');
-  const sprinting = keys.has('ControlLeft') || keys.has('ControlRight');
+  const sneaking  = inputHeld('ShiftLeft') || inputHeld('ShiftRight');
+  const sprinting = inputHeld('ControlLeft') || inputHeld('ControlRight');
   const speed = sneaking ? 1.5 : sprinting ? 6.1 : 4.3;
-  const ix = +keys.has('KeyD') - +keys.has('KeyA');
-  const iz = +keys.has('KeyW') - +keys.has('KeyS');
+  const ix = +inputHeld('KeyD') - +inputHeld('KeyA');
+  const iz = +inputHeld('KeyW') - +inputHeld('KeyS');
   const stepLen = dt * speed / Math.max(1, Math.hypot(ix, iz));
 
   for (const [axis, d] of [
@@ -729,7 +729,7 @@ function move(dt) {
     [px, py, pz] = q;
   }
 
-  if (ground && keys.has('Space')) vy = 8.2;
+  if (ground && inputHeld('Space')) vy = 8.2;
   vy -= 23 * dt;
   const ny = py + vy * dt;
   if (collide(px, ny, pz)) {
@@ -787,10 +787,11 @@ function frame(now) {
 
   // Resize
   const ratio = Math.min(devicePixelRatio, 1.75);
-  const w = Math.round(innerWidth * ratio), h = Math.round(innerHeight * ratio);
+  const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
+  if (!w || !h) return;
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
 
-  const eyeHeight = keys.has('ShiftLeft') ? 1.36 : 1.62;
+  const eyeHeight = inputHeld('ShiftLeft') ? 1.36 : 1.62;
   const eyeX = px, eyeY = py + eyeHeight, eyeZ = pz;
 
   gl.clearColor(0.47, 0.65, 0.88, 1);
@@ -803,7 +804,7 @@ function frame(now) {
     console.log('[GL] Viewport:', gl.getParameter(gl.VIEWPORT));
   }
 
-  const aspect = w / h;
+  const aspect = canvas.clientWidth / canvas.clientHeight;
   if (active) {
     perspective(projMat, 2*Math.atan(Math.tan((settings.fov||70)*Math.PI/360)), aspect, 0.1, 220);
     viewMatrix(viewMat, [eyeX, eyeY, eyeZ], yaw, pitch);

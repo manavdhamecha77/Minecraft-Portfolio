@@ -1,5 +1,7 @@
 ﻿const screenRoot=document.querySelector('#screen');
 const playerView=document.querySelector('#player-view');
+const coarsePointer=matchMedia('(pointer:coarse)');
+let touchGameplay=coarsePointer.matches;
 function showsPlayerView(){return mode==='PLAYING'}
 let mode='LOADING',selected=0,returnFromOptions,backAction,dragSlot=null;
 const inventory=Array(36).fill(null);
@@ -16,13 +18,14 @@ function change(next,back){
   document.body.classList.toggle('playing',showsPlayerView());
   screenRoot.hidden=next==='PLAYING';dragSlot=null;
   if(typeof keys!=='undefined')keys.clear();
+  clearTouchInput();
   if(next!=='PLAYING'&&document.pointerLockElement)document.exitPointerLock();
 }
 function panel(title,cls='menu'){
   const box=node('section','',cls);screenRoot.append(box);
   if(title)box.append(node('h2',title));return box;
 }
-function requestLock(){if(matchMedia('(pointer:fine)').matches)document.querySelector('#world').requestPointerLock?.()?.catch?.(()=>{});}
+function requestLock(){if(!touchGameplay&&matchMedia('(pointer:fine)').matches)document.querySelector('#world').requestPointerLock?.()?.catch?.(()=>{});}
 function resume(){change('PLAYING');requestLock();refreshHud()}
 function enterWorld(){
   change('LOADING');
@@ -81,7 +84,7 @@ function showDeathMenu(){
 }
 function paused(){
   change('PAUSED',resume);const box=panel('Game Menu');
-  button(box,'Back to Game',resume);button(box,'View Portfolio',()=>library(paused));button(box,'Options...',()=>options(paused));
+  button(box,'Back to Game',resume);button(box,'View Portfolio',()=>library(paused)); //button(box,'Options...',()=>options(paused));
   button(box,'Reset Spawn',()=>{reset();resume()});button(box,'Save and Quit to Title',()=>{if(typeof restoreDoors==='function')restoreDoors();showTitle()});
 }
 function options(back){
@@ -327,8 +330,8 @@ document.addEventListener('keydown',e=>{
   if(e.code==='KeyE')bag();else if(/^Digit[1-9]$/.test(e.code))select(Number(e.key)-1);else keys.add(e.code);
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{keys.clear();if(mode==='PLAYING')paused()});
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='PLAYING')paused()});
+window.addEventListener('blur',()=>{clearTouchInput();keys.clear();if(mode==='PLAYING')paused()});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='PLAYING'&&!touchGameplay)paused()});
 const surface=document.querySelector('#world');
 const minecraftApp=document.querySelector('#minecraft-app');
 function suppressGameContextMenu(event){
@@ -360,9 +363,96 @@ surface.onmousedown=e=>{
 surface.onwheel=e=>{if(mode==='PLAYING'){e.preventDefault();select(selected+Math.sign(e.deltaY))}};
 function mouseLook(dx,dy){if(mode!=='PLAYING'||falling)return;yaw+=dx*.0025*settings.sensitivity;pitch=Math.max(-1.53,Math.min(1.53,pitch-dy*.0025*settings.sensitivity*(settings.invert?-1:1)))}
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===surface)mouseLook(e.movementX,e.movementY)});
-surface.onpointermove=e=>{if((e.buttons&1)&&!document.pointerLockElement)mouseLook(e.movementX,e.movementY)};
-document.querySelector('#use').onclick=()=>worldUse();document.querySelector('#bag').onclick=bag;document.querySelector('#pause').onclick=paused;
-for(const b of document.querySelectorAll('[data-k]')){b.onpointerdown=e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);keys.add(b.dataset.k)};b.onlostpointercapture=()=>keys.delete(b.dataset.k)}
+const touchControls=document.querySelector('#touch');
+const touchKeys=new Map();
+let lookTouch=null;
+
+function setTouchGameplay(enabled){
+  touchGameplay=enabled;
+  document.body.classList.toggle('touch-gameplay',enabled);
+}
+setTouchGameplay(touchGameplay);
+coarsePointer.addEventListener('change',event=>{
+  clearTouchInput();
+  setTouchGameplay(event.matches);
+});
+minecraftApp.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='touch')setTouchGameplay(true);
+  if(event.pointerType==='mouse'&&event.target===surface&&!coarsePointer.matches){
+    clearTouchInput();
+    setTouchGameplay(false);
+  }
+},{capture:true});
+
+function inputHeld(code){
+  return keys.has(code)||Array.from(touchKeys.values()).some(button=>button.dataset.touchKey===code);
+}
+function releaseTouchKey(pointerId){
+  const button=touchKeys.get(pointerId);
+  if(!button)return;
+  touchKeys.delete(pointerId);
+  if(!Array.from(touchKeys.values()).includes(button))button.classList.remove('held');
+  if(button.hasPointerCapture(pointerId))button.releasePointerCapture(pointerId);
+}
+function releaseLook(pointerId){
+  if(lookTouch?.id!==pointerId)return;
+  lookTouch=null;
+  if(surface.hasPointerCapture(pointerId))surface.releasePointerCapture(pointerId);
+}
+function clearTouchInput(){
+  for(const pointerId of touchKeys.keys())releaseTouchKey(pointerId);
+  if(lookTouch)releaseLook(lookTouch.id);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)clearTouchInput();
+});
+window.addEventListener('pagehide',clearTouchInput);
+
+surface.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='touch'||mode!=='PLAYING')return;
+  event.preventDefault();
+  if(lookTouch)return;
+  surface.setPointerCapture(event.pointerId);
+  lookTouch={id:event.pointerId,x:event.clientX,y:event.clientY};
+});
+surface.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='touch'){
+    if((event.buttons&1)&&!document.pointerLockElement)mouseLook(event.movementX,event.movementY);
+    return;
+  }
+  if(lookTouch?.id!==event.pointerId)return;
+  mouseLook(event.clientX-lookTouch.x,event.clientY-lookTouch.y);
+  lookTouch.x=event.clientX;
+  lookTouch.y=event.clientY;
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+  surface.addEventListener(type,event=>releaseLook(event.pointerId));
+  touchControls.addEventListener(type,event=>releaseTouchKey(event.pointerId));
+}
+for(const button of touchControls.querySelectorAll('[data-touch-key]')){
+  button.addEventListener('pointerdown',event=>{
+    if(event.button!==0||mode!=='PLAYING')return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    touchKeys.set(event.pointerId,button);
+    button.classList.add('held');
+  });
+}
+for(const [selector,action] of [
+  ['.touch-use',()=>worldUse()],
+  ['.touch-inventory',bag],
+  ['.touch-menu',paused]
+]){
+  const button=touchControls.querySelector(selector);
+  button.addEventListener('pointerdown',event=>{
+    if(event.button!==0||event.pointerType!=='touch'||mode!=='PLAYING')return;
+    event.preventDefault();
+    action();
+  });
+  button.addEventListener('click',event=>{
+    if(event.pointerType!=='touch'&&mode==='PLAYING')action();
+  });
+}
 function progress(percent){screenRoot.replaceChildren();const box=panel('','loading');box.id='loading';box.append(node('p','Creating world'),node('p',percent+'%'));const grid=node('canvas');grid.width=grid.height=32;const ctx=grid.getContext('2d');for(let i=0;i<1024;i++){const x=i%32,y=i>>5,d=Math.max(Math.abs(x-15.5),Math.abs(y-15.5))/16,edge=Math.sqrt(percent/100);ctx.fillStyle=d<edge-.1?'white':d<edge?'#65d970':d<edge+.08?'#bc793d':'#525252';ctx.fillRect(x,y,1,1)}box.append(grid);const bar=node('progress','','loading-track');bar.max=100;bar.value=percent;bar.setAttribute('aria-label','World creation progress');box.append(bar)}
 change('LOADING');
 progress(0);
