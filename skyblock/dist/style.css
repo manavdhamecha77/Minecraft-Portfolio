@@ -294,20 +294,43 @@ body[data-mode="BOOK"] #screen {
   font-size: 16px;
 }
 
-.workstation { --unit: min(calc(18 * var(--pixel)), 8vw); }
+.workstation {
+  --unit: min(calc(18 * var(--pixel)), 8vw);
+}
+.workstation,.island-map {
+  --bevel: max(1px, calc(var(--unit) / 18));
+  background: #c6c6c6;
+  border: calc(2 * var(--bevel)) solid;
+  border-color: #fff #555 #555 #fff;
+  outline: var(--bevel) solid #000;
+  color: #404040;
+}
+.workstation .slot:disabled {
+  opacity: 1;
+  background: #8b8b8b;
+  border: var(--bevel) solid;
+  border-color: #373737 #fff #fff #373737;
+  cursor: default;
+}
 .workstation-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 16px; }
 .craft-grid,.furnace-inputs { display: grid; }
 .craft-grid { grid-template-columns: repeat(3,var(--unit)); }
 .furnace-inputs { gap: 8px; }
-.workstation-arrow { width: 22px; height: 14px; background: #656565; clip-path: polygon(0 35%,60% 35%,60% 0,100% 50%,60% 100%,60% 65%,0 65%); }
+.workstation-arrow { width: 22px; height: 14px; background: #8b8b8b; clip-path: polygon(0 35%,60% 35%,60% 0,100% 50%,60% 100%,60% 65%,0 65%); }
 .workstation > button { display: block; margin: 12px auto 0; }
 
 #region-label { position: absolute; inset: 20px 0 auto; text-align: center; pointer-events: none; text-shadow: 2px 2px #222; }
 .island-map { width: min(92vw, 400px); }
-.island-map-art { position: relative; aspect-ratio: 1; background: #c8ae7e; border: 2px solid #58452d; }
+.island-map-art {
+  position: relative;
+  aspect-ratio: 1;
+  background: url(assets/ui/map/map_background.png) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.island-map-surface { position: absolute; inset: 7.8125%; }
 .island-map canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .map-marker { position: absolute; transform: translate(-50%,-50%); padding: 2px; color: white; background: #30251c; font-size: 12px; }
-.map-player { background: #d02116; border: 1px solid white; width: 9px; height: 9px; }
+.map-player { background: url(assets/ui/map/red_marker.png) center / contain no-repeat; padding: 0; width: 16px; height: 16px; }
 .island-map p { margin-top: 8px; }
 
 /* Scale game chrome while preserving the reading and portfolio layouts. */

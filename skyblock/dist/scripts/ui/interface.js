@@ -317,6 +317,7 @@ function showIslandMap(){
   change('MAP',resume);
   const box=panel('Island Map','panel island-map');
   const map=node('div','','island-map-art');
+  const mapSurface=node('div','','island-map-surface');
   const land=node('canvas');
   land.width=land.height=40;
   land.setAttribute('aria-label','Map of the island, north at the top');
@@ -330,12 +331,13 @@ function showIslandMap(){
     ctx.fillStyle=colors[tile.id]||'#96927c';
     ctx.fillRect(x+20,z+20,1,1);
   }
-  map.append(land);
+  mapSurface.append(land);
+  map.append(mapSurface);
   function marker(label,x,z,className){
     const dot=node('span',label,className);
     dot.style.left=((x+20)*2.5)+'%';
     dot.style.top=((z+20)*2.5)+'%';
-    map.append(dot);
+    mapSurface.append(dot);
   }
   const legend=node('ol');
   for(const [i,region] of islandRegions.entries()){
