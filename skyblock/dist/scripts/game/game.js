@@ -623,30 +623,82 @@ function targetBlock(event) {
     const length=Math.hypot(dx,dy,dz);
     dx/=length; dy/=length; dz/=length;
   }
-  const eyeY=py+(keys.has('ShiftLeft') ? 1.36 : 1.62);
-  for(let d=.025;d<=4.5;d+=.025){
-    const x=Math.floor(px+dx*d),y=Math.floor(eyeY+dy*d),z=Math.floor(pz+dz*d);
+  const eye=[px,py+(inputHeld('ShiftLeft')?1.36:1.62),pz];
+  return raycast(eye,dx,dy,dz,4.5);
+}
+function raycast([ox,oy,oz],dx,dy,dz,range,step=.025){
+  let lastX,lastY,lastZ;
+  for(let d=step;d<=range;d+=step){
+    const x=Math.floor(ox+dx*d),y=Math.floor(oy+dy*d),z=Math.floor(oz+dz*d);
+    if(x===lastX&&y===lastY&&z===lastZ)continue;
+    lastX=x;lastY=y;lastZ=z;
     const hit=blocks.get(key(x,y,z));
     if(hit && !/^(short_grass|tall_grass|fern|poppy|dandelion|cornflower|oxeye_daisy)$/.test(hit.id))
       return {...hit,x,y,z,distance:d};
   }
   return null;
 }
-function useTarget(target) {
-  if(target.id==='spruce_door')return toggleDoor(target);
+function stationGoal(station){
+  if(station.name==='About me')return 'about';
+  if(station.name==='Skills')return 'skills';
+  if(station.name==='Projects')return 'projects';
+  if(station.name==='Experience & education')return station.group==='Experience'?'experience':'education';
+}
+function interactionFor(target){
+  if(!target)return null;
+  const interaction=(label,verb,perform,goal)=>({label,verb,perform,goal});
+  if(target.id==='spruce_door')
+    return interaction('Door',target.state.open==='true'?'close':'open',()=>toggleDoor(target));
   const contact=contacts.find(entry=>target.id==='contact_'+entry.id);
-  if(contact){
-    openContactLink(contact);
-    return true;
+  if(contact)return interaction('Contact Area','connect',()=>openContactLink(contact),'contact');
+  if(workstationTitles[target.id])
+    return interaction(workstationTitles[target.id],'inspect',()=>openWorkstation(target.id));
+  if(target.id==='enchanting_table')
+    return interaction('Enchanting Table','discover Skills',()=>section('Skills',resume),'skills');
+  const station=stations.find(s=>Math.floor(s.x)===target.x&&s.y===target.y&&Math.floor(s.z)===target.z)
+    ?? stations.find(s=>Math.hypot(s.x-.5-target.x,s.z-.5-target.z)<1.15&&Math.abs(s.y-target.y)<2.2);
+  if(station){
+    const goal=stationGoal(station);
+    const labels={
+      about:['Lectern','read About Me'],
+      skills:['Skills Display','discover Skills'],
+      projects:['Project Area','explore Projects'],
+      experience:['Lectern','read Experience'],
+      education:['Lectern','read Education']
+    };
+    const [label,verb]=labels[goal]??[station.label??station.name,'interact'];
+    return interaction(label,verb,()=>section(station.name,resume,station.index,station.group),goal);
   }
-  if (openWorkstation(target.id)) return true;
-  if (target.id === 'enchanting_table') {
-    section('Skills', resume);
-    return true;
+  if(target.id==='chest'||target.id==='barrel'){
+    const label=target.id==='chest'?'Chest':'Barrel';
+    return interaction(label,'open',()=>container(label,[],resume));
   }
-  const station=stations.find(s=> Math.floor(s.x)===target.x && s.y===target.y && Math.floor(s.z)===target.z) ?? stations.find(s=>Math.hypot((s.x-.5)-target.x,(s.z-.5)-target.z)<1.15&&Math.abs(s.y-target.y)<2.2);
-  if(station){section(station.name,resume,station.index,station.group);return true;}
-  return false;
+  return null;
+}
+function useTarget(target){
+  const interaction=interactionFor(target);
+  if(!interaction||interaction.perform()===false)return false;
+  if(interaction.goal)Tour.emit('interaction',interaction.goal);
+  return true;
+}
+function findTourTarget(goal){
+  if(goal==='contact'){
+    for(const [position,block] of blocks){
+      if(!contacts.some(contact=>block.id==='contact_'+contact.id))continue;
+      const [x,y,z]=position.split(',').map(Number);
+      return {x:x+.5,y:y+.5,z:z+.5};
+    }
+    return null;
+  }
+  const candidates=stations.filter(station=>stationGoal(station)===goal);
+  const station=candidates.find(({x,y,z})=>{
+    const id=blocks.get(key(Math.floor(x),y,Math.floor(z)))?.id;
+    if(goal==='projects')return id==='barrel';
+    if(goal==='skills')return id==='enchanting_table';
+    return id==='lectern';
+  });
+  if(station)return {x:station.x,y:station.y+.5,z:station.z};
+  return null;
 }
 const changedDoors=new Map();
 
@@ -710,6 +762,7 @@ function move(dt) {
   const ix = +inputHeld('KeyD') - +inputHeld('KeyA');
   const iz = +inputHeld('KeyW') - +inputHeld('KeyS');
   const stepLen = dt * speed / Math.max(1, Math.hypot(ix, iz));
+  const startX=px,startZ=pz;
 
   for (const [axis, d] of [
     [0, (ix * Math.cos(yaw) + iz * Math.sin(yaw)) * stepLen],
@@ -728,6 +781,8 @@ function move(dt) {
     if (ground && sneaking && !collide(q[0], q[1] - 0.08, q[2])) continue;
     [px, py, pz] = q;
   }
+  if(Tour.trackingMovement()&&(px!==startX||pz!==startZ))
+    Tour.emit('move',Math.hypot(px-startX,pz-startZ));
 
   if (ground && inputHeld('Space')) vy = 8.2;
   vy -= 23 * dt;
@@ -836,6 +891,15 @@ function frame(now) {
     gl.uniform3fv(uEye, ovEye);
   }
   multiply(mvpMat, projMat, viewMat);
+  if(showsPlayerView()){
+    const eye=[eyeX,eyeY,eyeZ];
+    Tour.frame(interactionFor(targetBlock()),mvpMat,eye,(dx,dy,dz,target)=>{
+      const distance=Math.hypot(dx,dy,dz);
+      if(distance<.15)return false;
+      const hit=raycast(eye,dx/distance,dy/distance,dz/distance,distance+.05,.1);
+      return hit&&hit.x===Math.floor(target.x)&&hit.y===Math.floor(target.y)&&hit.z===Math.floor(target.z);
+    });
+  }
 
   // Debug: check MVP matrix validity
   const mvpValid = mvpMat.every(v => isFinite(v));

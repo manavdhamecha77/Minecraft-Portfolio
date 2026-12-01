@@ -2,6 +2,7 @@ const screenRoot=document.querySelector('#screen');
 const playerView=document.querySelector('#player-view');
 const coarsePointer=matchMedia('(pointer:coarse)');
 let touchGameplay=coarsePointer.matches;
+let releasingPointer=false;
 function showsPlayerView(){return mode==='PLAYING'}
 let mode='LOADING',selected=0,returnFromOptions,backAction,dragSlot=null;
 const inventory=Array(36).fill(null);
@@ -19,13 +20,22 @@ function change(next,back){
   screenRoot.hidden=next==='PLAYING';dragSlot=null;
   if(typeof keys!=='undefined')keys.clear();
   clearTouchInput();
-  if(next!=='PLAYING'&&document.pointerLockElement)document.exitPointerLock();
+  if(next!=='PLAYING')releasePointer();
+  Tour.emit('mode',next);
 }
 function panel(title,cls='menu'){
   const box=node('section','',cls);screenRoot.append(box);
   if(title)box.append(node('h2',title));return box;
 }
-function requestLock(){if(!touchGameplay&&matchMedia('(pointer:fine)').matches)document.querySelector('#world').requestPointerLock?.()?.catch?.(()=>{});}
+function releasePointer(){
+  if(!document.pointerLockElement)return;
+  releasingPointer=true;
+  document.exitPointerLock();
+}
+function requestLock(){
+  if(!touchGameplay&&!document.pointerLockElement&&matchMedia('(pointer:fine)').matches)
+    document.querySelector('#world').requestPointerLock?.()?.catch?.(()=>{});
+}
 function resume(){change('PLAYING');requestLock();refreshHud()}
 function enterWorld(){
   change('LOADING');
@@ -64,6 +74,7 @@ function enterWorld(){
       active=true;
       change('PLAYING');
       refreshHud();
+      Tour.emit('spawn');
     });
   }
 
@@ -94,6 +105,7 @@ function showDeathMenu(){
 function paused(){
   change('PAUSED',resume);const box=panel('Game Menu');
   button(box,'Back to Game',resume);button(box,'View Portfolio',()=>library(paused)); //button(box,'Options...',()=>options(paused));
+  button(box,'Restart Tour',()=>{Tour.emit('restart');resume()});
   button(box,'Reset Spawn',()=>{reset();resume()});button(box,'Save and Quit to Title',()=>{if(typeof restoreDoors==='function')restoreDoors();showTitle()});
 }
 function options(back){
@@ -464,10 +476,11 @@ function openWorkstation(id){
 function worldUse(event){
   if(mode!=='PLAYING'||falling)return;Appearance.swing();const t=targetBlock(event);
   if(t&&useTarget(t))return;
-  if(t?.station&&t.station.name!=='Spawn')return section(t.station.name,resume,t.station.index,t.station.group);
-  if(t&&['chest','barrel'].includes(t.id))return container(t.id==='chest'?'Chest':'Barrel',[],resume);
   if(inventory[selected]==='map')return showIslandMap();
-  if(inventory[selected])book('Island Guide',pagesGuide,resume);
+  if(inventory[selected]==='written_book'){
+    book('Island Guide',pagesGuide,resume);
+    Tour.emit('interaction','guide');
+  }
 }
 document.addEventListener('keydown',e=>{
   if(mode==='BOOK'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
@@ -478,12 +491,28 @@ document.addEventListener('keydown',e=>{
   if(e.repeat&&['Escape','KeyE'].includes(e.code))return;
   if(e.code==='Escape'){e.preventDefault();if(mode==='PLAYING')paused();else backAction?.();return}
   if(e.code==='KeyE'&&mode==='INVENTORY'){e.preventDefault();resume();return}
+  if(mode==='PLAYING'&&Tour.hasDialogue()){
+    if(e.code==='Tab'){
+      if(document.pointerLockElement){
+        e.preventDefault();
+        releasePointer();
+        Tour.focusControl();
+      }
+      return;
+    }
+    if(Tour.ownsControl(e.target)&&['Space','Enter'].includes(e.code))return;
+  }
   if(mode!=='PLAYING')return;e.preventDefault();
   if(e.code==='KeyE')bag();else if(/^Digit[1-9]$/.test(e.code))select(Number(e.key)-1);else keys.add(e.code);
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{clearTouchInput();keys.clear();if(mode==='PLAYING')paused()});
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='PLAYING'&&!touchGameplay)paused()});
+document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement)return;
+  const intentional=releasingPointer;
+  releasingPointer=false;
+  if(!intentional&&mode==='PLAYING'&&!touchGameplay)paused();
+});
 const surface=document.querySelector('#world');
 const minecraftApp=document.querySelector('#minecraft-app');
 function suppressGameContextMenu(event){
@@ -513,7 +542,14 @@ surface.onmousedown=e=>{
   }
 };
 surface.onwheel=e=>{if(mode==='PLAYING'){e.preventDefault();select(selected+Math.sign(e.deltaY))}};
-function mouseLook(dx,dy){if(mode!=='PLAYING'||falling)return;yaw+=dx*.0025*settings.sensitivity;pitch=Math.max(-1.53,Math.min(1.53,pitch-dy*.0025*settings.sensitivity*(settings.invert?-1:1)))}
+function mouseLook(dx,dy){
+  if(mode!=='PLAYING'||falling)return;
+  const oldPitch=pitch;
+  const rotation=dx*.0025*settings.sensitivity;
+  yaw+=rotation;
+  pitch=Math.max(-1.53,Math.min(1.53,pitch-dy*.0025*settings.sensitivity*(settings.invert?-1:1)));
+  if(Tour.trackingMovement())Tour.emit('look',Math.hypot(rotation,pitch-oldPitch));
+}
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===surface)mouseLook(e.movementX,e.movementY)});
 const touchControls=document.querySelector('#touch');
 const touchKeys=new Map();
@@ -522,6 +558,7 @@ let lookTouch=null;
 function setTouchGameplay(enabled){
   touchGameplay=enabled;
   document.body.classList.toggle('touch-gameplay',enabled);
+  Tour.emit('device',enabled);
 }
 setTouchGameplay(touchGameplay);
 coarsePointer.addEventListener('change',event=>{

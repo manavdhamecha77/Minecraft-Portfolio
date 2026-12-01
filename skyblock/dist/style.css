@@ -333,6 +333,104 @@ body[data-mode="BOOK"] #screen {
 .map-player { background: url(assets/ui/map/red_marker.png) center / contain no-repeat; padding: 0; width: 16px; height: 16px; }
 .island-map p { margin-top: 8px; }
 
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.tour-dock {
+  position: absolute;
+  bottom: calc(26 * var(--pixel) + 28px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(510px, calc(100% - 20px));
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.interaction-hint {
+  max-width: 100%;
+  padding: 3px 8px;
+  background: #16121bd9;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  text-shadow: 1px 1px #17131a;
+}
+.tour-dialogue {
+  width: 100%;
+  padding: 8px 10px;
+  background: #181320e8;
+  color: white;
+  border: 2px solid #181019;
+  box-shadow: inset 0 0 0 2px #837184, 0 2px 0 #1a121b;
+  font-size: 13px;
+  text-shadow: 1px 1px #151015;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.tour-dialogue header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.tour-dialogue h2 {
+  flex: 1 1 auto;
+  margin: 0;
+  color: #ffe276;
+  font-size: 1.12em;
+}
+.tour-dialogue p { margin: 5px 0 7px; line-height: 1.35; }
+.tour-dialogue small { color: #ded4df; font-size: .85em; }
+.tour-direction { color: #ffe276; white-space: nowrap; font-size: .9em; }
+.tour-controls { display: flex; flex-wrap: wrap; gap: 4px; }
+.tour-controls button {
+  flex: 1 0 auto;
+  min-height: 28px;
+  padding: 2px 5px;
+  font-size: inherit;
+}
+.tour-controls button:focus-visible { outline: 2px solid #ffe276; }
+.tour-keyboard { display: block; margin-top: 4px; text-align: right; }
+.tour-announcement { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.tour-marker {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid #ffe276;
+  box-shadow: 0 0 0 1px #322419;
+  animation: tour-pulse 1.2s ease-in-out infinite alternate;
+}
+#hotbar > .tour-item {
+  outline: 2px dashed #ffe276;
+  outline-offset: -2px;
+  animation: tour-pulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes tour-pulse { to { opacity: .65; } }
+@media (prefers-reduced-motion: reduce) {
+  .tour-marker,#hotbar > .tour-item { animation: none; }
+}
+.touch-gameplay .tour-dock { bottom: calc(env(safe-area-inset-bottom) + 207px); }
+.touch-gameplay .tour-controls button { min-height: 34px; }
+@media (max-width: 330px) {
+  .touch-gameplay .tour-dock { bottom: calc(env(safe-area-inset-bottom) + 216px); }
+  .tour-dialogue { font-size: 12px; }
+}
+@media (min-width: 540px) and (orientation: landscape) {
+  .touch-gameplay .tour-dock {
+    left: calc(env(safe-area-inset-left) + 153px);
+    right: calc(env(safe-area-inset-right) + 62px);
+    bottom: calc(env(safe-area-inset-bottom) + 57px);
+    transform: none;
+    width: auto;
+  }
+  .touch-gameplay .tour-dialogue { max-width: 510px; }
+}
+
 /* Scale game chrome while preserving the reading and portfolio layouts. */
 body:not([data-mode="MAP"],[data-mode="BOOK"]) {
   --pixel: min(calc(var(--gui) * 1.5px), calc(94vw / 182));

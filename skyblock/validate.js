@@ -10,6 +10,7 @@ const expectedOrder = [
   'scripts/game/layout.js',
   'scripts/game/mesh.js',
   'scripts/ui/appearance.js',
+  'scripts/ui/tour.js',
   'scripts/ui/interface.js',
   'scripts/game/game.js'
 ];
