@@ -195,7 +195,49 @@ body[data-mode="TITLE"] #screen { display: block; }
 #view-hand{position:fixed;right:3vw;bottom:-12vh;width:min(36vw,340px);height:44vh;perspective:500px;pointer-events:none;z-index:1;transform-origin:bottom right}
 .hand-rig,.skin-model,.skin-part{position:absolute;transform-style:preserve-3d}.hand-rig{bottom:0;right:20%;transform:rotateX(-20deg) rotateY(-31deg) rotateZ(-33deg);animation:breathe 4s ease-in-out infinite alternate}.hand-rig.walking{animation:walk .48s ease-in-out infinite alternate}
 @keyframes breathe{to{translate:0 3px}}@keyframes walk{to{translate:-5px 10px}}.skin-face{position:absolute;left:50%;top:50%;background-repeat:no-repeat;image-rendering:pixelated;backface-visibility:hidden}
-.player-preview{position:relative;background:#191919;perspective:360px;overflow:hidden;width:calc(48 * var(--pixel));height:calc(72 * var(--pixel))}.skin-model{top:50%;left:50%}.tooltip,[role=tooltip]{background:#100612f5;border:2px solid #361469;padding:6px 8px;color:white;pointer-events:none}
+.player-preview{position:absolute;left:26px;top:8px;width:49px;height:70px;perspective:180px;overflow:hidden}.skin-model{top:50%;left:50%}.tooltip,[role=tooltip]{background:#100612f5;border:2px solid #361469;padding:6px 8px;color:white;pointer-events:none}
+
+.inventory {
+  --inventory-clearance: 16px;
+  position: relative;
+  width: 176px;
+  height: 166px;
+  zoom: min(calc(var(--gui) * 1.25), calc((100dvw - 16px) / 176px), calc((100dvh - var(--inventory-clearance)) / 166px));
+  background: url(assets/ui/inventory/inventory.png) 0 0 / 256px 256px no-repeat;
+  image-rendering: pixelated;
+  text-shadow: none;
+  outline: none;
+}
+.inventory .slot {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  background: transparent center / 16px 16px no-repeat;
+}
+.inventory .slot:enabled:is(:hover,:focus-visible) { background-color: #fff5; }
+.inventory .slot img { width: 16px; height: 16px; }
+.inventory [data-equipment="helmet"] { background-image: url(assets/ui/inventory/helmet.png); }
+.inventory [data-equipment="chestplate"] { background-image: url(assets/ui/inventory/chestplate.png); }
+.inventory [data-equipment="leggings"] { background-image: url(assets/ui/inventory/leggings.png); }
+.inventory [data-equipment="boots"] { background-image: url(assets/ui/inventory/boots.png); }
+.inventory [data-equipment="shield"] { background-image: url(assets/ui/inventory/shield.png); }
+.inventory-crafting { position: absolute; left: 97px; top: 5px; color: #404040; font-size: 8px; }
+.inventory-close { display: none; }
+.touch-gameplay[data-mode="INVENTORY"] #screen { padding-top: 56px; }
+.touch-gameplay .inventory { --inventory-clearance: 64px; }
+.touch-gameplay .inventory-close {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 2px);
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  font-size: 16px;
+}
 
 body[data-mode="SKILLS"] #screen {
   padding: 12px;

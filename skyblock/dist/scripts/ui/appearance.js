@@ -46,13 +46,13 @@ const Appearance = (() => {
   }
   function preview(){
     const node=element('player-preview'),model=element('skin-model');
-    const scale=Math.max(1.5,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gui'))||2)*1.75;
+    const scale=1.8;
     let head;
     for(const [w,h,d,u,v,x,y] of [[8,8,8,0,0,0,-12],[8,12,4,16,16,0,-2],[4,12,4,40,16,-6,-2],[4,12,4,32,48,6,-2],[4,12,4,0,16,-2,10],[4,12,4,16,48,2,10]]){
       const part=cuboid(w,h,d,u,v,scale);part.style.left=x*scale+'px';part.style.top=y*scale+'px';model.append(part);if(!head)head=part;
     }
     model.style.transform='rotateX(-6deg) rotateY(-17deg)';node.append(model);
-    const follow=e=>{const rect=node.getBoundingClientRect(),x=Math.max(-1,Math.min(1,(e.clientX-rect.left-rect.width/2)/200)),y=Math.max(-1,Math.min(1,(e.clientY-rect.top-rect.height/2)/150));head.style.transform='rotateY('+32*x+'deg) rotateX('+(-16*y)+'deg)';model.style.transform='rotateX(-6deg) rotateY('+x*12+'deg)'};
+    const follow=e=>{const rect=node.getBoundingClientRect(),x=Math.max(-1,Math.min(1,(e.clientX-rect.left-rect.width/2)/(rect.width*2))),y=Math.max(-1,Math.min(1,(e.clientY-rect.top-rect.height/2)/rect.height));head.style.transform='rotateY('+32*x+'deg) rotateX('+(-16*y)+'deg)';model.style.transform='rotateX(-6deg) rotateY('+x*12+'deg)'};
     document.addEventListener('pointermove',follow);
     const observer=new MutationObserver(()=>{if(!node.isConnected){document.removeEventListener('pointermove',follow);observer.disconnect()}});
     observer.observe(document.body,{subtree:true,childList:true});

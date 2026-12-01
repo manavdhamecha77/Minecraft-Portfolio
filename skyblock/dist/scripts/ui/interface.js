@@ -262,15 +262,52 @@ function refreshHud(){
 let nameTimer;
 function select(i){selected=(i+9)%9;refreshHud();const n=document.querySelector('#item-name');n.textContent=inventory[selected]?itemLabel(inventory[selected]):'';clearTimeout(nameTimer);nameTimer=setTimeout(()=>n.textContent='',1200)}
 function bag(){
-  change('INVENTORY',resume);const box=panel('Inventory','panel inventory');
-  const armor=node('div','','armor');for(let i=0;i<4;i++)iconSlot(armor,null,'Armor',()=>{}).disabled=true;
-  const top=node('div','','equipment');top.append(armor,Appearance.preview());iconSlot(top,null,'Offhand',()=>{}).disabled=true;box.append(top);
+  change('INVENTORY',resume);
+  const box=panel('','inventory');
+  box.setAttribute('role','dialog');
+  box.setAttribute('aria-modal','true');
+  box.setAttribute('aria-label','Inventory');
+  box.tabIndex=-1;
+  box.append(Appearance.preview(),node('span','Crafting','inventory-crafting'));
+
+  function placeSlot(x,y,item,label,action){
+    const slot=iconSlot(box,item,label,action);
+    slot.style.left=x+'px';
+    slot.style.top=y+'px';
+    return slot;
+  }
+  const armor=['helmet','chestplate','leggings','boots'];
+  for(const [index,name] of armor.entries()){
+    const slot=placeSlot(8,8+index*18,null,name,()=>{});
+    slot.disabled=true;
+    slot.dataset.equipment=name;
+  }
+  const offhand=placeSlot(77,62,null,'Offhand',()=>{});
+  offhand.disabled=true;
+  offhand.dataset.equipment='shield';
+  for(let i=0;i<4;i++){
+    placeSlot(98+i%2*18,18+Math.floor(i/2)*18,null,'Crafting input '+(i+1),()=>{}).disabled=true;
+  }
+  placeSlot(154,28,null,'Crafting output',()=>{}).disabled=true;
+
   let from=null;
   const moveItem=i=>{if(from===null)return;if(from!==i)[inventory[from],inventory[i]]=[inventory[i],inventory[from]];from=null;bag();refreshHud()};
-  for(const indices of [Array.from({length:27},(_,i)=>i+9),Array.from({length:9},(_,i)=>i)]){
-    const grid=node('div','','slots');box.append(grid);
-    for(const i of indices){const b=iconSlot(grid,inventory[i],inventory[i]?itemLabel(inventory[i]):'Empty slot',()=>{if(from!==null)moveItem(i);else if(inventory[i]){from=i;b.classList.add('selected')}});b.draggable=!!inventory[i];b.ondragstart=e=>{from=i;e.dataTransfer.setData('text/plain',String(i))};b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();moveItem(i)}}
-  }button(box,'Done',resume);
+  for(let index=0;index<36;index++){
+    const i=(index+9)%36;
+    const x=8+index%9*18,y=index<27?84+Math.floor(index/9)*18:142;
+    const slot=placeSlot(x,y,inventory[i],inventory[i]?itemLabel(inventory[i]):'Empty slot',()=>{
+      if(from!==null)moveItem(i);
+      else if(inventory[i]){from=i;slot.classList.add('selected')}
+    });
+    slot.draggable=!!inventory[i];
+    slot.ondragstart=e=>{from=i;e.dataTransfer.setData('text/plain',String(i))};
+    slot.ondragover=e=>e.preventDefault();
+    slot.ondrop=e=>{e.preventDefault();moveItem(i)};
+  }
+  const close=button(box,'×',resume);
+  close.className='inventory-close';
+  close.setAttribute('aria-label','Close inventory');
+  box.focus();
 }
 const workstationTitles={
   crafting_table:'Crafting Table',
