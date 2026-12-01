@@ -107,6 +107,12 @@ Run the static-file checks with Node.js.
 node skyblock/validate.js
 ```
 
+## License
+
+The original source code and documentation authored by Manav Dhamecha are available under the MIT License. [LICENSE](LICENSE)
+
+Third-party assets remain subject to their own terms, including the Minecraft textures, models, GUI sprites, and skin, any such assets embedded in the generated resource bundle or visible in screenshots, and the bundled font.
+
 ## Credits and asset rights
 
 - **Manav Dhamecha** built the island, browser application, and portfolio. [GitHub](https://github.com/manavdhamecha77) · [LinkedIn](https://www.linkedin.com/in/manavdhamecha/)
