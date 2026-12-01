@@ -566,12 +566,13 @@ surface.onmousedown=e=>{
   }
 };
 surface.onwheel=e=>{if(mode==='PLAYING'){e.preventDefault();select(selected+Math.sign(e.deltaY))}};
-function mouseLook(dx,dy){
+function mouseLook(dx,dy,multiplier=1){
   if(mode!=='PLAYING'||falling)return;
   const oldPitch=pitch;
-  const rotation=dx*.0025*settings.sensitivity;
+  const sensitivity=.0025*settings.sensitivity*multiplier;
+  const rotation=dx*sensitivity;
   yaw+=rotation;
-  pitch=Math.max(-1.53,Math.min(1.53,pitch-dy*.0025*settings.sensitivity*(settings.invert?-1:1)));
+  pitch=Math.max(-1.53,Math.min(1.53,pitch-dy*sensitivity*(settings.invert?-1:1)));
   if(Tour.trackingMovement())Tour.emit('look',Math.hypot(rotation,pitch-oldPitch));
 }
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===surface)mouseLook(e.movementX,e.movementY)});
@@ -635,7 +636,7 @@ surface.addEventListener('pointermove',event=>{
     return;
   }
   if(lookTouch?.id!==event.pointerId)return;
-  mouseLook(event.clientX-lookTouch.x,event.clientY-lookTouch.y);
+  mouseLook(event.clientX-lookTouch.x,event.clientY-lookTouch.y,1.5);
   lookTouch.x=event.clientX;
   lookTouch.y=event.clientY;
 });
