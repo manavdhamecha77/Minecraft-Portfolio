@@ -1,4 +1,4 @@
-﻿const Appearance = (() => {
+const Appearance = (() => {
   function element(className) {
     const node = document.createElement('div');
     node.className = className;
@@ -6,7 +6,7 @@
   }
   function item(name) {
     const img = new Image();
-    img.src = 'ui/' + (name === 'compass' ? 'compass_16' : name) + '.png';
+    img.src = 'assets/ui/items/' + (name === 'compass' ? 'compass_16' : name) + '.png';
     img.className = 'item-icon';
     img.alt = '';
     return img;
@@ -22,7 +22,7 @@
     for (const [fw,fh,x,y,rotation,depth] of faces) {
       const face=element('skin-face');
       Object.assign(face.style,{width:fw*scale+'px',height:fh*scale+'px',
-        backgroundImage:'url(ui/steve.png)',backgroundSize:64*scale+'px '+64*scale+'px',
+        backgroundImage:'url(assets/skins/steve.png)',backgroundSize:64*scale+'px '+64*scale+'px',
         backgroundPosition:-x*scale+'px '+(-y*scale)+'px',
         transform:'translate(-50%, -50%) '+rotation+' translateZ('+depth*scale+'px)'});
       part.append(face);

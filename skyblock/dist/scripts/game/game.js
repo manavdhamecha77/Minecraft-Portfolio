@@ -21,7 +21,7 @@ function registerContactFrames() {
   const display=PACK.models['block/display_redstone'];
   for(const contact of contacts){
     const id='contact_'+contact.id;
-    const texture='ui/contact-'+contact.id+'.svg';
+    const texture='assets/contacts/contact-'+contact.id+'.svg';
     PACK.textures[texture]={src:texture};
     const elements=display.elements.slice(0,-1);
     const item=display.elements.at(-1);

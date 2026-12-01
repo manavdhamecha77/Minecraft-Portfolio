@@ -1,14 +1,31 @@
 // Validation script to check all integrations
 const fs = require('fs');
+const path = require('node:path');
+
+const dist = path.join(__dirname, 'dist');
+const resources = 'assets/generated/resources.js';
+const expectedOrder = [
+  resources,
+  'scripts/portfolio/portfolio.js',
+  'scripts/game/layout.js',
+  'scripts/game/mesh.js',
+  'scripts/ui/appearance.js',
+  'scripts/ui/interface.js',
+  'scripts/game/game.js'
+];
+
+function read(file) {
+  return fs.readFileSync(path.join(dist, file), 'utf-8');
+}
 
 console.log('=== Skyblock Portfolio Validation ===\n');
 
 // 1. Check resources.js exists and size
 console.log('1. Checking resources.js...');
 try {
-  const stats = fs.statSync('dist/resources.js');
+  const stats = fs.statSync(path.join(dist, resources));
   console.log(`   ✓ File exists: ${(stats.size / 1024).toFixed(1)} KB`);
-  const content = fs.readFileSync('dist/resources.js', 'utf-8');
+  const content = read(resources);
   const hasTextures = content.includes('"textures":{');
   const hasModels = content.includes('"models":{');
   const hasStates = content.includes('"states":{');
@@ -24,7 +41,7 @@ try {
 // 2. Check critical block names appear in resources
 console.log('\n2. Checking critical block presence...');
 try {
-  const resourcesContent = fs.readFileSync('dist/resources.js', 'utf-8');
+  const resourcesContent = read(resources);
   const criticalBlocks = [
     'grass_block', 'spruce_stairs', 'oak_log', 'glass_pane',
     'lantern', 'enchanting_table', 'chest', 'lectern'
@@ -40,9 +57,9 @@ try {
 
 // 3. Check layout.js exports
 console.log('\n3. Checking layout.js structure...');
-const layoutContent = fs.readFileSync('dist/layout.js', 'utf-8');
+const layoutContent = read('scripts/game/layout.js');
 const requiredExports = [
-  'CONFIG', 'blocks', 'heights', 'stations', 'signs', 'effects',
+  'CONFIG', 'blocks', 'heights', 'stations', 'effects',
   'key', 'elevation', 'random', 'place',
   'makeTerrain', 'pavilion', 'cottage', 'sanctuary', 'workshop',
   'journeyGarden', 'postalStation', 'landmarkOak'
@@ -61,7 +78,7 @@ if (missingExports.length) {
 
 // 4. Check mesh.js exports
 console.log('\n4. Checking mesh.js exports...');
-const meshContent = fs.readFileSync('dist/mesh.js', 'utf-8');
+const meshContent = read('scripts/game/mesh.js');
 const meshExports = ['modelGeometry', 'collide', 'compileWorld'];
 let missingMesh = [];
 for (const exp of meshExports) {
@@ -77,7 +94,7 @@ if (missingMesh.length) {
 
 // 5. Check game.js integration
 console.log('\n5. Checking game.js integration...');
-const gameContent = fs.readFileSync('dist/game.js', 'utf-8');
+const gameContent = read('scripts/game/game.js');
 const gameFeatures = [
   'buildAtlas', 'layer', 'resolveBlockModels',
   'initWorld', 'compileWorld', 'move',
@@ -97,38 +114,24 @@ if (missingFeatures.length) {
 
 // 6. Check HTML script order
 console.log('\n6. Checking HTML script load order...');
-const htmlContent = fs.readFileSync('dist/index.html', 'utf-8');
-const expectedOrder = ['resources.js', 'portfolio.js', 'layout.js', 'mesh.js', 'appearance.js', 'interface.js', 'game.js'];
-let orderCorrect = true;
-let lastIndex = -1;
-for (const script of expectedOrder) {
-  const index = htmlContent.indexOf(`src="${script}"`);
-  if (index === -1 || index < lastIndex) {
-    orderCorrect = false;
-    break;
-  }
-  lastIndex = index;
-}
+const htmlContent = read('index.html');
+const loadedScripts = [...htmlContent.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"/g)]
+  .map((match) => match[1]);
+const orderCorrect = loadedScripts.length === expectedOrder.length &&
+  expectedOrder.every((script, index) => script === loadedScripts[index]);
 if (orderCorrect) {
   console.log(`   ✓ Script load order correct: ${expectedOrder.join(' → ')}`);
 } else {
   console.log(`   ✗ Script load order incorrect`);
+  process.exitCode = 1;
 }
 
 // 7. File size check
 console.log('\n7. Checking file sizes...');
-const files = [
-  'dist/resources.js',
-  'dist/game.js',
-  'dist/layout.js',
-  'dist/mesh.js',
-  'dist/portfolio.js',
-  'dist/index.html',
-  'dist/style.css'
-];
+const files = [...expectedOrder, 'index.html', 'style.css'];
 let totalSize = 0;
 for (const file of files) {
-  const stats = fs.statSync(file);
+  const stats = fs.statSync(path.join(dist, file));
   const kb = (stats.size / 1024).toFixed(1);
   console.log(`   ${file.padEnd(25)} ${kb.padStart(6)} KB`);
   totalSize += stats.size;

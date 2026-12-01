@@ -1,4 +1,4 @@
-﻿"""Compile the island's asset dependency graph from the locally supplied Java resource pack."""
+"""Compile the island's asset dependency graph from the locally supplied Java resource pack."""
 import argparse
 import base64
 import copy
@@ -166,7 +166,7 @@ class ResourcePack:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pack", type=Path, default=ROOT.parent / "texture-pack")
-    parser.add_argument("--output", type=Path, default=ROOT / "dist" / "resources.js")
+    parser.add_argument("--output", type=Path, default=ROOT / "dist" / "assets" / "generated" / "resources.js")
     args = parser.parse_args()
     pack = ResourcePack(args.pack).build()
     output = "const PACK = " + json.dumps(pack, separators=(",", ":")) + ";\n"

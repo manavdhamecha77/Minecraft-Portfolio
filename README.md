@@ -17,7 +17,7 @@ For a Git-connected deployment, use these settings:
 | Output or publish directory | `skyblock/dist` |
 | Install command | None |
 
-These settings work with static hosting such as Netlify, Vercel, and Cloudflare Pages. Alternatively, upload the files inside `skyblock/dist/` to your host's web root. Make sure the host serves `index.html` and the adjacent `.js` and `.css` files together. Use HTTPS in production for browser pointer-lock support.
+These settings work with static hosting such as Netlify, Vercel, and Cloudflare Pages. Alternatively, upload the files inside `skyblock/dist/` to your host's web root. Make sure the host serves `index.html` and the stylesheet, scripts, and assets with their directory structure intact. Use HTTPS in production for browser pointer-lock support.
 
 ### GitHub Pages
 
@@ -35,10 +35,10 @@ Then open <http://localhost:8000>. Opening `index.html` directly as a `file://` 
 
 ## Rebuild the bundled resource pack (optional)
 
-The compiled pack is already included at `skyblock/dist/resources.js`. If you change the supplied pack in `texture-pack/`, regenerate the bundle from the repository root:
+The compiled pack is already included at `skyblock/dist/assets/generated/resources.js`. If you change the supplied pack in `texture-pack/`, regenerate the bundle from the repository root:
 
 ```powershell
-py skyblock/build-pack.py --pack texture-pack --output skyblock/dist/resources.js
+py skyblock/build-pack.py --pack texture-pack --output skyblock/dist/assets/generated/resources.js
 ```
 
 Commit the updated `resources.js` along with the changed pack assets before deploying. Python 3.9 or newer is recommended.
@@ -64,16 +64,27 @@ skyblock/
   build-pack.py       Resource-pack bundle generator
   validate.js         Project validation script
   dist/               Static application and deployment root
+    index.html
+    style.css
+    scripts/
+      game/           World layout, geometry, and game loop
+      portfolio/      Portfolio content
+      ui/             Interface and player appearance
+    assets/
+      generated/      Compiled resource pack
+      contacts/      Contact icons
+      fonts/
+      skins/
+      ui/             Backgrounds, controls, HUD, and item sprites
 texture-pack/         Supplied Minecraft resource pack
 ```
 
 ## Validation
 
-Run the repository's validation script from the `skyblock` directory:
+Run the repository's validation script from the repository root:
 
 ```powershell
-cd skyblock
-node validate.js
+node skyblock/validate.js
 ```
 
 ## Notes
