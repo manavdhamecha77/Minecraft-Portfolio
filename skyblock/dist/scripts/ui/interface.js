@@ -1,4 +1,4 @@
-﻿const screenRoot=document.querySelector('#screen');
+const screenRoot=document.querySelector('#screen');
 const playerView=document.querySelector('#player-view');
 const coarsePointer=matchMedia('(pointer:coarse)');
 let touchGameplay=coarsePointer.matches;
@@ -101,26 +101,173 @@ function options(back){
 }
 const pagesGuide=[
  ['Welcome','Welcome to my world!','This floating island is my interactive portfolio. Explore its buildings and discover more about me, my work, and my journey.'],
- ['Controls','WASD — Move\nMouse — Look around\nSpace — Jump\nShift — Sneak\nCtrl — Sprint\nRight-click — Interact\nE — Inventory\nEsc — Game Menu\n1–9 / Scroll — Hotbar'],
- ['Island Locations','Cottage — About Me\nEnchanting Area — Skills\nBlacksmith — Projects\nJourney Garden — Experience & Education\nPostal Station — Contact'],
+ ['Controls',{items:['WASD — Move','Mouse — Look around','Space — Jump','Shift — Sneak','Ctrl — Sprint','Right-click — Interact','E — Inventory','Esc — Game Menu','1–9 / Scroll — Hotbar']}],
+ ['Island Locations',{items:['Cottage — About Me','Enchanting Area — Skills','Blacksmith — Projects','Journey Garden — Experience & Education','Postal Station — Contact']}],
  ['World Rules','You are visiting an Adventure Mode world.','Blocks cannot be broken or placed.','If you fall into the void, you will automatically return to spawn.','Enjoy exploring!']
 ];
-function book(title,pages,back,index=0){
+function book(title,entries,back,index=0){
   change('BOOK',back);
-  index=Math.max(0,Math.min(index,pages.length-1));
-  const layout=node('section','','book-layout'),paper=node('div','','book-page');
-  const content=node('div','','book-content'),page=pages[index]||[title];
-  content.append(node('h2',page[0]||title));
-  for(const line of page.slice(1)){
-    if(Array.isArray(line)){const a=node('a',line[0]);a.href=line[1];a.target='_blank';a.rel='noopener noreferrer';content.append(a)}
-    else content.append(node('p',line));
-  }
-  paper.append(content,node('small','Page '+(index+1)+' of '+pages.length,'book-page-number'));
-  if(index){const prev=button(paper,'',()=>book(title,pages,back,index-1));prev.className='book-arrow book-previous';prev.setAttribute('aria-label','Previous page')}
-  if(index+1<pages.length){const next=button(paper,'',()=>book(title,pages,back,index+1));next.className='book-arrow book-next';next.setAttribute('aria-label','Next page')}
-  layout.append(paper);
-  const done=node('div','','book-controls');button(done,'Done',back).className='book-done';layout.append(done);
+  const layout=node('section','','book-layout');
+  layout.setAttribute('role','dialog');
+  layout.setAttribute('aria-modal','true');
+  layout.setAttribute('aria-label',title);
+  layout.tabIndex=-1;
+  const spread=node('div','','book-spread');
+  const papers=[0,1].map(()=>{
+    const paper=node('div','','book-page');
+    const content=node('div','','book-content');
+    const number=node('small','','book-page-number');
+    paper.append(content,number);
+    spread.append(paper);
+    return {paper,content,number};
+  });
+  const probe=node('div','','book-content book-measure');
+  probe.setAttribute('aria-hidden','true');
+  probe.inert=true;
+  papers[0].paper.append(probe);
+  const previous=button(papers[0].paper,'',()=>turn(-2));
+  previous.className='book-arrow book-previous';
+  previous.setAttribute('aria-label','Previous spread');
+  const next=button(papers[1].paper,'',()=>turn(2));
+  next.className='book-arrow book-next';
+  next.setAttribute('aria-label','Next spread');
+  const status=node('span','','book-status');
+  status.setAttribute('aria-live','polite');
+  const done=button(layout,'Done',back);
+  done.className='book-done';
+  layout.prepend(spread);
+  layout.append(status);
   screenRoot.append(layout);
+
+  const units=[];
+  const starts=[];
+  const separateEntries=title==='Projects'||title==='Skills';
+  for(const [heading,...lines] of entries.length?entries:[[title]]){
+    starts.push(units.length);
+    units.push({element:node('h2',heading||title),pageBreakBefore:separateEntries});
+    for(const line of lines){
+      if(Array.isArray(line)){
+        const link=node('a',line[0]);
+        link.href=line[1];link.target='_blank';link.rel='noopener noreferrer';
+        units.push({element:link});
+      }else if(line.items){
+        const list=node('ul');
+        for(const item of line.items)units.push({element:node('li',item),list});
+      }else if(line.heading){
+        units.push({element:node('h3',line.heading)});
+      }else units.push({element:node('p',line)});
+    }
+  }
+  let pages=[],current=0;
+  let anchor={unit:starts[index]??0,offset:0};
+
+  function turn(direction){
+    show(current+direction);
+    anchor=pages[current];
+  }
+
+  function show(page){
+    const focusedArrow=[previous,next].includes(document.activeElement)?document.activeElement:null;
+    current=Math.max(0,Math.min(page,Math.floor((pages.length-1)/2)*2));
+    for(const [side,{content,number}] of papers.entries()){
+      const position=current+side;
+      const entry=pages[position];
+      content.replaceChildren(...(entry?.nodes??[]).map(element=>element.cloneNode(true)));
+      number.textContent=String(position+1);
+    }
+    previous.disabled=current===0;
+    next.disabled=current+2>=pages.length;
+    if(focusedArrow?.disabled){
+      const remainingArrow=focusedArrow===next?previous:next;
+      (remainingArrow.disabled?done:remainingArrow).focus();
+    }
+    status.textContent=`Pages ${current+1}–${current+2} of ${Math.ceil(pages.length/2)*2}`;
+  }
+
+  function reflow(){
+    if(!layout.isConnected)return;
+    pages=paginateBook(units,probe);
+    const page=pages.findLastIndex(({unit,offset})=>unit<anchor.unit||unit===anchor.unit&&offset<=anchor.offset);
+    show(Math.floor(Math.max(0,page)/2)*2);
+  }
+  reflow();
+  const resize=new ResizeObserver(reflow);
+  resize.observe(probe);
+  const removal=new MutationObserver(()=>{
+    if(!layout.isConnected){resize.disconnect();removal.disconnect()}
+  });
+  removal.observe(screenRoot,{childList:true});
+  document.fonts.ready.then(reflow);
+  layout.focus();
+}
+
+function paginateBook(units,probe){
+  const pages=[];
+  let start={unit:0,offset:0}, activeList, listElement;
+  const height=probe.clientHeight;
+  const fits=()=>probe.scrollHeight<=height;
+  const segmenter=new Intl.Segmenter();
+
+  function finish(unit,offset){
+    pages.push({...start,nodes:[...probe.children]});
+    probe.replaceChildren();
+    start={unit,offset};
+    activeList=listElement=null;
+  }
+  function append(unit,text){
+    const entry=unit.element.cloneNode(false);
+    entry.textContent=text;
+    if(unit.list){
+      if(activeList!==unit.list){
+        activeList=unit.list;
+        listElement=probe.appendChild(unit.list.cloneNode(false));
+      }
+      listElement.append(entry);
+    }else{
+      activeList=listElement=null;
+      probe.append(entry);
+    }
+    return entry;
+  }
+
+  for(const [index,unit] of units.entries()){
+    if(unit.pageBreakBefore&&probe.childElementCount)finish(index,0);
+    const text=unit.element.textContent;
+    let offset=0;
+    while(offset<text.length){
+      const occupied=probe.childElementCount>0;
+      const entry=append(unit,text.slice(offset));
+      if(fits())break;
+
+      // Keep headings, links, and list items whole whenever they fit on a fresh page.
+      if(occupied){
+        entry.remove();
+        if(listElement&&!listElement.childElementCount)listElement.remove();
+        finish(index,offset);
+        continue;
+      }
+
+      // A block taller than a page can continue across pages at a word boundary.
+      const remaining=text.slice(offset);
+      const breaks=Array.from(segmenter.segment(remaining),({index,segment})=>index+segment.length);
+      let low=0,high=breaks.length-1;
+      while(low<high){
+        const middle=Math.ceil((low+high)/2);
+        entry.textContent=remaining.slice(0,breaks[middle]);
+        if(fits())low=middle;
+        else high=middle-1;
+      }
+      const prefix=remaining.slice(0,breaks[low]);
+      const wordEnd=/\s/u.test(remaining.charAt(prefix.length))?-1:prefix.search(/\s+\S*$/u);
+      const length=wordEnd>0?wordEnd:prefix.length;
+      entry.textContent=remaining.slice(0,length);
+      offset+=length;
+      while(/\s/u.test(text.charAt(offset)))offset++;
+      finish(index,offset);
+    }
+  }
+  if(probe.childElementCount||!pages.length)finish(units.length,0);
+  return pages;
 }
 function iconSlot(parent,item,label,fn){
   const b=button(parent,'',fn);b.className='slot';b.title=label;b.setAttribute('aria-label',label);if(item)b.append(Appearance.item(item));return b;
@@ -131,24 +278,25 @@ function container(title,entries,back){
   while(grid.children.length%9)iconSlot(grid,null,'Empty slot',()=>{}).disabled=true;
   button(box,'Done',back);
 }
+const bookSections={
+  'About Me':[['Manav Dhamecha','Artificial Intelligence student at SVNIT Surat.','My work spans web development, smart energy systems and Indic language research.']],
+  'Skills':skillGroups.map(({name,names})=>[name,{items:names}]),
+  'Projects':projects.map(([title,description,tech,repo,live])=>
+    [title,description,{heading:'Technologies'},tech,['GitHub repository',repo],...(live?[['Live demo',live]]:[])]),
+  'Experience':[['Fastrac','Software Engineer Intern · Remote / India','May – July 2025',{items:experienceBullets}]],
+  'Education':education.slice().reverse(),
+  'Achievements':achievements,
+  'Contact':contacts.map(({name,url})=>[name,[url.replace(/^mailto:/,''),url]])
+};
+bookSections['Experience & Education']=[...bookSections.Experience,...bookSections.Education];
+
 function library(back){
   change('PORTFOLIO',back);
   const menu=panel('View Portfolio','menu portfolio-menu');
   const returnToLibrary=()=>library(back);
-  const pagesBySection={
-    'About Me':[['Manav Dhamecha','Artificial Intelligence student at SVNIT Surat.','My work spans web development, smart energy systems and Indic language research.']],
-    'Skills':skillGroups.map(group=>[group.name,group.names.join(', ')]),
-    'Projects':projects.map(([title,description,tech,repo,live])=>
-      [title,description,tech,['GitHub repository',repo],...(live?[['Live demo',live]]:[])]),
-    'Experience & Education':[
-      ['Fastrac','Software Engineer Intern, May to July 2025',...experienceBullets],
-      ...education.slice().reverse()
-    ],
-    'Achievements':achievements,
-    'Contact':contacts.map(({name,url})=>[name,[url.replace(/^mailto:/,''),url]])
-  };
-  for(const [label,pages] of Object.entries(pagesBySection))
-    button(menu,label,()=>book(label,pages,returnToLibrary));
+  for(const label of ['About Me','Skills','Projects','Experience & Education','Achievements','Contact']){
+    button(menu,label,()=>book(label,bookSections[label],returnToLibrary));
+  }
   button(menu,back===showTitle?'Back to Title':'Back to Game Menu',back);
 }
 function openContactLink(contact){
@@ -156,67 +304,12 @@ function openContactLink(contact){
   else window.open(contact.url,'_blank','noopener,noreferrer');
 }
 function section(name,back,index,group){
-  if(name==='Contact'){
-    change('CONTAINER',back);
-    const box=panel('Contact','panel');
-    for(const contact of contacts)button(box,contact.name,()=>openContactLink(contact));
-    button(box,'Done',back);
-    return;
-  }
-  if(name==='About me')return book(name,[['Manav Dhamecha','Artificial Intelligence student at SVNIT Surat.','My work spans web development, smart energy systems and Indic language research.'],...achievements],back);
+  if(name==='About me')return book(name,[...bookSections['About Me'],...achievements],back);
   if(name==='Experience & education'){
-    const educationPages=education.slice().reverse(),intern=['Fastrac','Software Engineer Intern · Remote / India','May – July 2025',...experienceBullets];
-    if(group==='Experience')return book(group,[intern],back);
-    if(group==='Education')return book(group,educationPages,back);
-    return book(name,[...educationPages,intern],back);
+    const title=['Experience','Education'].includes(group)?group:'Experience & Education';
+    return book(title,bookSections[title],back);
   }
-  if(name==='Skills'){
-    change('SKILLS',back);
-    const box=panel('Skills','skills-modal');
-    box.setAttribute('role','dialog');
-    box.setAttribute('aria-modal','true');
-    box.setAttribute('aria-label','Skills');
-    for(const category of skillGroups){
-      const group=node('section','','skill-group');
-      const tiles=node('div','','skill-tiles');
-      for(const skill of category.names)tiles.append(node('div',skill,'skill-tile'));
-      group.append(node('h3',category.name),tiles);
-      box.append(group);
-    }
-    button(box,'Done',back).focus();
-    return;
-  }
-  if(name==='Projects'){
-    const current=Number.isInteger(index)&&projects[index]?index:0;
-    const [title,description,tech,repo,live]=projects[current];
-    change('PROJECTS',back);
-    const box=panel(title,'skills-modal projects-modal');
-    box.setAttribute('role','dialog');
-    box.setAttribute('aria-modal','true');
-    box.setAttribute('aria-label',title);
-    box.append(node('p',description),node('h3','Technologies'),node('p',tech));
-    const links=node('div','','project-links');
-    for(const [label,url] of [['GitHub repository',repo],['Live demo',live]]){
-      if(!url)continue;
-      const link=node('a',label);
-      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-      links.append(link);
-    }
-    box.append(links);
-    const nav=node('nav','','project-nav');
-    nav.setAttribute('aria-label','Project navigation');
-    const previous=button(nav,'',()=>section('Projects',back,current-1));
-    previous.className='project-previous';
-    previous.setAttribute('aria-label','Previous project');
-    previous.disabled=current===0;
-    nav.append(node('span',(current+1)+' / '+projects.length));
-    const next=button(nav,'',()=>section('Projects',back,current+1));
-    next.className='project-next';
-    next.setAttribute('aria-label','Next project');
-    next.disabled=current===projects.length-1;
-    box.append(nav);
-    button(box,'Done',back).focus();
-  }
+  if(bookSections[name])return book(name,bookSections[name],back,index);
 }
 function itemLabel(item){return item==='map'?'Island Map':'Island Guide'}
 
@@ -353,11 +446,9 @@ function worldUse(event){
   if(inventory[selected])book('Island Guide',pagesGuide,resume);
 }
 document.addEventListener('keydown',e=>{
-  if((mode==='BOOK'||mode==='PROJECTS')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+  if(mode==='BOOK'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
     e.preventDefault();
-    const prefix=mode==='BOOK'?'.book-':'.project-';
-    const arrow=prefix+(e.key==='ArrowLeft'?'previous':'next');
-    screenRoot.querySelector(arrow)?.click();
+    screenRoot.querySelector(e.key==='ArrowLeft'?'.book-previous':'.book-next')?.click();
     return;
   }
   if(e.repeat&&['Escape','KeyE'].includes(e.code))return;
