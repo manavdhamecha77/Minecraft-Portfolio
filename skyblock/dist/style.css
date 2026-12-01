@@ -324,6 +324,38 @@ body[data-mode="BOOK"] #screen {
 .workstation-arrow { width: 22px; height: 14px; background: #8b8b8b; clip-path: polygon(0 35%,60% 35%,60% 0,100% 50%,60% 100%,60% 65%,0 65%); }
 .workstation > button { display: block; margin: 12px auto 0; }
 
+@media (orientation: landscape) {
+  .touch-gameplay[data-mode="WORKSTATION"] #screen {
+    padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  .touch-gameplay .workstation {
+    --available-height: calc(100dvh - max(6px, env(safe-area-inset-top)) - max(6px, env(safe-area-inset-bottom)));
+    --available-width: calc(100dvw - max(8px, env(safe-area-inset-left)) - max(8px, env(safe-area-inset-right)));
+    --unit: min(34px, calc((var(--available-height) - 116px) / 7), calc((var(--available-width) - 28px) / 9));
+    max-height: var(--available-height);
+    padding: 6px 8px;
+    font-size: clamp(12px, 4dvh, 15px);
+  }
+  .touch-gameplay .workstation h2 { margin-bottom: 5px; }
+  .touch-gameplay .workstation h3 { margin-bottom: 3px; font-size: 1em; }
+  .touch-gameplay .workstation-row {
+    min-height: calc(3 * var(--unit));
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .touch-gameplay .furnace-inputs { gap: 4px; }
+  .touch-gameplay .workstation .slot img {
+    width: calc(var(--unit) * 8 / 9);
+    height: calc(var(--unit) * 8 / 9);
+  }
+  .touch-gameplay .workstation > button {
+    min-height: 32px;
+    margin-top: 7px;
+    padding: 3px 12px;
+  }
+}
+
 #region-label { position: absolute; inset: 20px 0 auto; text-align: center; pointer-events: none; text-shadow: 2px 2px #222; }
 .island-map { width: min(92vw, 400px); }
 .island-map-art {
@@ -473,6 +505,9 @@ body:not([data-mode="MAP"],[data-mode="BOOK"]) {
 .loading-track::-webkit-progress-bar { background: #484848; }
 .loading-track::-webkit-progress-value { background: #78ba51; }
 .loading-track::-moz-progress-bar { background: #78ba51; }
+.touch-gameplay #loading { gap: clamp(4px, 1.5dvh, 8px); }
+.touch-gameplay #loading canvas { width: min(88px, 27dvh); }
+.touch-gameplay .loading-track { width: min(240px, 55vw); }
 
 
 body[data-mode="PORTFOLIO"] #screen { align-items: safe center; padding: 10px; }
