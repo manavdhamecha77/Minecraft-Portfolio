@@ -60,7 +60,9 @@ body[data-mode="BOOK"] #screen {
   overflow: clip;
 }
 .book-layout {
-  width: min(100%, 830px);
+  --book-height: min(540px, calc(100dvh - var(--book-inset-top) - var(--book-inset-bottom) - 48px));
+  width: min(100%, calc(var(--book-height) * 830 / 540));
+  container-type: inline-size;
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -70,9 +72,9 @@ body[data-mode="BOOK"] #screen {
 }
 .book-spread {
   width: 100%;
-  height: min(540px, calc(100dvh - var(--book-inset-top) - var(--book-inset-bottom) - 48px));
+  height: var(--book-height);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(8px, 2vw, 18px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(8px, 2cqi, 18px) minmax(0, 1fr);
   border: 3px solid #4b2d21;
   background: #684130;
   box-shadow: 0 3px 0 #2f1913, 0 6px 0 #0004;
@@ -84,9 +86,9 @@ body[data-mode="BOOK"] #screen {
   background: linear-gradient(90deg,#563327 0 20%,#78503b 20% 42%,#41271e 42% 62%,#684130 62%);
 }
 .book-page {
-  --page-inset: clamp(9px, 3vw, 30px);
-  --outer-inset: calc(var(--page-inset) + clamp(4px, 1vw, 8px));
-  --binding-inset: calc(var(--page-inset) + clamp(6px, 1.3vw, 12px));
+  --page-inset: clamp(9px, 3cqi, 30px);
+  --outer-inset: calc(var(--page-inset) + clamp(4px, 1cqi, 8px));
+  --binding-inset: calc(var(--page-inset) + clamp(6px, 1.3cqi, 12px));
   position: relative;
   grid-row: 1;
   color: #352719;
@@ -134,39 +136,42 @@ body[data-mode="BOOK"] #screen {
 }
 .book-arrow {
   position: absolute;
-  bottom: max(4px, calc(5% - 6px));
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
+  bottom: max(8px, calc(5% - 2px));
+  width: 52px;
+  height: 44px;
   min-height: 0;
   padding: 0;
-  background: transparent;
-  color: #74402c;
+  background: transparent var(--arrow-sprite) center / 46px 26px no-repeat;
+  filter: drop-shadow(1px 1px 0 #653c28);
 }
-.book-arrow::after {
-  content: '';
-  width: 22px;
-  height: 14px;
-  background: currentColor;
-  clip-path: polygon(0 29%,55% 29%,55% 0,100% 50%,55% 100%,55% 71%,0 71%);
+.book-arrow:is(:hover,:focus-visible), .touch-gameplay .book-arrow {
+  background-image: var(--arrow-highlighted);
 }
-.book-arrow:is(:hover,:focus-visible) { background: transparent; color: #a6572f; }
 .book-arrow:focus-visible { outline: 2px solid #74402c; outline-offset: -4px; }
 .book-arrow:disabled { visibility: hidden; }
-.book-previous { left: 3px; }
-.book-previous::after { transform: scaleX(-1); }
-.book-next { right: 3px; }
+.book-previous {
+  left: clamp(16px, calc(4% + 6px), 22px);
+  --arrow-sprite: url(assets/ui/controls/page_backward.png);
+  --arrow-highlighted: url(assets/ui/controls/page_backward_highlighted.png);
+}
+.book-next {
+  right: clamp(16px, calc(4% + 6px), 22px);
+  --arrow-sprite: url(assets/ui/controls/page_forward.png);
+  --arrow-highlighted: url(assets/ui/controls/page_forward_highlighted.png);
+}
 .book-done {
   width: min(144px, 100%);
   min-height: 38px;
-  background: #684130;
-  border: 2px solid #bc9065;
-  color: #fff0d4;
   font-size: inherit;
 }
-.book-done:is(:hover,:focus-visible) { background: #835437; outline: 2px solid #fae8bf; }
+.book-done:focus-visible { outline: 2px solid #fae8bf; }
 .book-status { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.touch-gameplay .book-layout { font-size: clamp(11px, 3.5dvh, 13px); }
+.touch-gameplay .book-page {
+  --page-inset: clamp(12px, 3.5cqi, 32px);
+}
+.touch-gameplay .projects-book .book-content { font-size: .9em; }
+.touch-gameplay .book-page-number { font-size: 10px; }
 #hotbar{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;width:calc(182 * var(--pixel));height:calc(22 * var(--pixel));background:url(assets/ui/hud/hotbar.png) center/100% 100%}
 #hotbar>*{position:relative;display:grid;place-content:center;background:transparent;border:none;outline:0;padding:0;width:calc(20 * var(--pixel));height:calc(20 * var(--pixel));min-height:0}#hotbar>.selected:after{content:"";position:absolute;inset:calc(-2 * var(--pixel));background:url(assets/ui/hud/hotbar_selection.png) center/100% 100%;pointer-events:none}
 #crosshair,#aim{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(15 * var(--pixel));height:calc(15 * var(--pixel));font-size:0;background:url(assets/ui/hud/crosshair.png) center/contain;pointer-events:none;mix-blend-mode:difference}
@@ -472,3 +477,58 @@ body:not([data-mode="MAP"],[data-mode="BOOK"]) {
 
 body[data-mode="PORTFOLIO"] #screen { align-items: safe center; padding: 10px; }
 .portfolio-menu button { width: 100%; min-height: clamp(30px, 8dvh, calc(20 * var(--pixel))); }
+
+#rotate-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #555 url(assets/ui/backgrounds/dirt.png) 0 0 / 64px 64px;
+  background-blend-mode: multiply;
+  font-family: Island, monospace;
+  text-align: center;
+  text-shadow: 2px 2px #211b16;
+}
+#rotate-screen .menu { width: min(100%, 340px); gap: 12px; }
+#rotate-screen h1 { color: #ffe276; font-size: clamp(20px, 7vw, 30px); }
+#rotate-screen p { font-size: clamp(14px, 4vw, 18px); }
+
+@media (orientation: landscape) {
+  .touch-gameplay:is([data-mode="TITLE"],[data-mode="PAUSED"],[data-mode="DEAD"],[data-mode="PORTFOLIO"]) #screen {
+    overflow: hidden;
+  }
+  .touch-gameplay:is([data-mode="PAUSED"],[data-mode="DEAD"],[data-mode="PORTFOLIO"]) #screen {
+    align-items: center;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .touch-gameplay .title-layout {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .touch-gameplay .title-splash-lane { padding: 12px 8px; }
+  .touch-gameplay .title-heading .splash { font-size: clamp(14px, 6dvh, 23px); }
+  .touch-gameplay .title-footer { font-size: clamp(11px, 4dvh, 15px); }
+  .touch-gameplay :is(.title-layout, #screen) .menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(4px, 2dvh, 10px);
+    width: min(100%, 680px);
+    font-size: clamp(13px, 4.8dvh, 19px);
+  }
+  .touch-gameplay .title-layout .menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .touch-gameplay #screen .menu h2 {
+    grid-column: 1 / -1;
+    margin: 0 0 4px;
+  }
+  .touch-gameplay #screen .menu button {
+    min-height: clamp(30px, 12dvh, 46px);
+    padding: 3px 6px;
+  }
+}

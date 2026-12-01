@@ -1,9 +1,11 @@
 const screenRoot=document.querySelector('#screen');
 const playerView=document.querySelector('#player-view');
 const coarsePointer=matchMedia('(pointer:coarse)');
+const portraitViewport=matchMedia('(orientation: portrait)');
 let touchGameplay=coarsePointer.matches;
 let releasingPointer=false;
-function showsPlayerView(){return mode==='PLAYING'}
+let portraitBlocked=false;
+function showsPlayerView(){return mode==='PLAYING'&&!portraitBlocked}
 let mode='LOADING',selected=0,returnFromOptions,backAction,dragSlot=null;
 const inventory=Array(36).fill(null);
 const settings={fov:70,sensitivity:1,volume:70,distance:160,scale:2,bob:true,graphics:true,invert:false};
@@ -21,7 +23,7 @@ function change(next,back){
   if(typeof keys!=='undefined')keys.clear();
   clearTouchInput();
   if(next!=='PLAYING')releasePointer();
-  Tour.emit('mode',next);
+  Tour.emit('mode',portraitBlocked?'ROTATE':next);
 }
 function panel(title,cls='menu'){
   const box=node('section','',cls);screenRoot.append(box);
@@ -38,6 +40,7 @@ function requestLock(){
 }
 function resume(){change('PLAYING');requestLock();refreshHud()}
 function enterWorld(){
+  if(portraitBlocked)return;
   change('LOADING');
   progress(0);
   const duration=2000;
@@ -53,6 +56,7 @@ function enterWorld(){
 
   function update(now){
     if(mode!=='LOADING')return;
+    if(portraitBlocked){requestAnimationFrame(update);return}
     const elapsed=Math.max(0,Math.min(now-started,duration));
     while(elapsed>milestones[segment][0])segment++;
     const [fromTime,fromPercent]=milestones[segment-1];
@@ -66,6 +70,7 @@ function enterWorld(){
     }
     requestAnimationFrame(()=>{
       if(mode!=='LOADING')return;
+      if(portraitBlocked){requestAnimationFrame(update);return}
       inventory.fill(null);
       inventory[0]='written_book';
       inventory[1]='map';
@@ -129,6 +134,7 @@ const pagesGuide=[
 function book(title,entries,back,index=0){
   change('BOOK',back);
   const layout=node('section','','book-layout');
+  layout.classList.toggle('projects-book',title==='Projects');
   layout.setAttribute('role','dialog');
   layout.setAttribute('aria-modal','true');
   layout.setAttribute('aria-label',title);
@@ -483,6 +489,7 @@ function worldUse(event){
   }
 }
 document.addEventListener('keydown',e=>{
+  if(portraitBlocked)return;
   if(mode==='BOOK'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
     e.preventDefault();
     screenRoot.querySelector(e.key==='ArrowLeft'?'.book-previous':'.book-next')?.click();
@@ -506,7 +513,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='KeyE')bag();else if(/^Digit[1-9]$/.test(e.code))select(Number(e.key)-1);else keys.add(e.code);
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{clearTouchInput();keys.clear();if(mode==='PLAYING')paused()});
+window.addEventListener('blur',()=>{clearTouchInput();keys.clear();if(showsPlayerView())paused()});
 document.addEventListener('pointerlockchange',()=>{
   if(document.pointerLockElement)return;
   const intentional=releasingPointer;
@@ -515,6 +522,23 @@ document.addEventListener('pointerlockchange',()=>{
 });
 const surface=document.querySelector('#world');
 const minecraftApp=document.querySelector('#minecraft-app');
+const rotateScreen=document.querySelector('#rotate-screen');
+function syncMobileOrientation(){
+  const blocked=touchGameplay&&portraitViewport.matches;
+  if(blocked===portraitBlocked)return;
+  portraitBlocked=blocked;
+  rotateScreen.hidden=!blocked;
+  minecraftApp.inert=blocked;
+  playerView.hidden=!showsPlayerView();
+  document.body.classList.toggle('playing',showsPlayerView());
+  if(blocked){
+    clearTouchInput();
+    if(typeof keys!=='undefined')keys.clear();
+    releasePointer();
+  }
+  Tour.emit('mode',blocked?'ROTATE':mode);
+}
+portraitViewport.addEventListener('change',syncMobileOrientation);
 function suppressGameContextMenu(event){
   event.preventDefault();
 }
@@ -559,6 +583,7 @@ function setTouchGameplay(enabled){
   touchGameplay=enabled;
   document.body.classList.toggle('touch-gameplay',enabled);
   Tour.emit('device',enabled);
+  syncMobileOrientation();
 }
 setTouchGameplay(touchGameplay);
 coarsePointer.addEventListener('change',event=>{
