@@ -30,18 +30,27 @@ function resume(){change('PLAYING');requestLock();refreshHud()}
 function enterWorld(){
   change('LOADING');
   progress(0);
-  const duration=5000;
+  const duration=2000;
+  const milestones=[
+    [0,0],
+    [650,14+Math.random()*6],
+    [950+Math.random()*150,54+Math.random()*14],
+    [1500+Math.random()*200,79+Math.random()*13],
+    [duration,100]
+  ];
   const started=performance.now();
-  let shown=0;
+  let segment=1;
 
   function update(now){
     if(mode!=='LOADING')return;
-    const percent=Math.min(100,Math.floor((now-started)*100/duration));
-    if(percent!==shown){
-      shown=percent;
-      progress(percent);
-    }
-    if(percent<100){
+    const elapsed=Math.max(0,Math.min(now-started,duration));
+    while(elapsed>milestones[segment][0])segment++;
+    const [fromTime,fromPercent]=milestones[segment-1];
+    const [toTime,toPercent]=milestones[segment];
+    const fraction=(elapsed-fromTime)/(toTime-fromTime);
+    const eased=fraction*fraction*(3-2*fraction);
+    progress(fromPercent+(toPercent-fromPercent)*eased);
+    if(elapsed<duration){
       requestAnimationFrame(update);
       return;
     }
@@ -141,10 +150,20 @@ function book(title,entries,back,index=0){
 
   const units=[];
   const starts=[];
-  const separateEntries=title==='Projects'||title==='Skills';
-  for(const [heading,...lines] of entries.length?entries:[[title]]){
+  const pageGroups={
+    Projects:{size:1},
+    Skills:{size:1},
+    Achievements:{size:2},
+    Education:{size:2},
+    'About Me':{size:2,leadingEntry:1},
+    'Experience & Education':{size:2,leadingEntry:1}
+  };
+  const {size,leadingEntry=0}=pageGroups[title]??{};
+  const contentEntries=entries.length?entries:[[title]];
+  for(const [position,[heading,...lines]] of contentEntries.entries()){
     starts.push(units.length);
-    units.push({element:node('h2',heading||title),pageBreakBefore:separateEntries});
+    const pageBreakBefore=Boolean(size)&&position>=leadingEntry&&(position-leadingEntry)%size===0;
+    units.push({element:node('h2',heading||title),pageBreakBefore});
     for(const line of lines){
       if(Array.isArray(line)){
         const link=node('a',line[0]);
@@ -279,12 +298,15 @@ function container(title,entries,back){
   button(box,'Done',back);
 }
 const bookSections={
-  'About Me':[['Manav Dhamecha','Artificial Intelligence student at SVNIT Surat.','My work spans web development, smart energy systems and Indic language research.']],
+  'About Me':[
+    ['Manav Dhamecha','Artificial Intelligence student at SVNIT Surat.','My work spans web development, smart energy systems and Indic language research.'],
+    ...achievements
+  ],
   'Skills':skillGroups.map(({name,names})=>[name,{items:names}]),
   'Projects':projects.map(([title,description,tech,repo,live])=>
     [title,description,{heading:'Technologies'},tech,['GitHub repository',repo],...(live?[['Live demo',live]]:[])]),
   'Experience':[['Fastrac','Software Engineer Intern · Remote / India','May – July 2025',{items:experienceBullets}]],
-  'Education':education.slice().reverse(),
+  'Education':education,
   'Achievements':achievements,
   'Contact':contacts.map(({name,url})=>[name,[url.replace(/^mailto:/,''),url]])
 };
@@ -304,7 +326,7 @@ function openContactLink(contact){
   else window.open(contact.url,'_blank','noopener,noreferrer');
 }
 function section(name,back,index,group){
-  if(name==='About me')return book(name,[...bookSections['About Me'],...achievements],back);
+  if(name==='About me')return book('About Me',bookSections['About Me'],back);
   if(name==='Experience & education'){
     const title=['Experience','Education'].includes(group)?group:'Experience & Education';
     return book(title,bookSections[title],back);
@@ -583,6 +605,32 @@ for(const [selector,action] of [
     if(event.pointerType!=='touch'&&mode==='PLAYING')action();
   });
 }
-function progress(percent){screenRoot.replaceChildren();const box=panel('','loading');box.id='loading';box.append(node('p','Creating world'),node('p',percent+'%'));const grid=node('canvas');grid.width=grid.height=32;const ctx=grid.getContext('2d');for(let i=0;i<1024;i++){const x=i%32,y=i>>5,d=Math.max(Math.abs(x-15.5),Math.abs(y-15.5))/16,edge=Math.sqrt(percent/100);ctx.fillStyle=d<edge-.1?'white':d<edge?'#65d970':d<edge+.08?'#bc793d':'#525252';ctx.fillRect(x,y,1,1)}box.append(grid);const bar=node('progress','','loading-track');bar.max=100;bar.value=percent;bar.setAttribute('aria-label','World creation progress');box.append(bar)}
+let loadingView;
+function progress(percent){
+  if(!loadingView?.box.isConnected){
+    const box=panel('','loading');
+    box.id='loading';
+    const label=node('p');
+    const grid=node('canvas');
+    grid.width=grid.height=32;
+    const bar=node('progress','','loading-track');
+    bar.max=100;
+    bar.setAttribute('aria-label','World creation progress');
+    box.append(node('p','Creating world'),label,grid,bar);
+    loadingView={box,label,bar,ctx:grid.getContext('2d'),shown:-1};
+  }
+  loadingView.bar.value=percent;
+  const shown=Math.floor(percent);
+  if(shown===loadingView.shown)return;
+  loadingView.shown=shown;
+  loadingView.label.textContent=shown+'%';
+  const {ctx}=loadingView;
+  const edge=Math.sqrt(shown/100);
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+    const distance=Math.max(Math.abs(x-15.5),Math.abs(y-15.5))/16;
+    ctx.fillStyle=distance<edge-.1?'white':distance<edge?'#65d970':distance<edge+.08?'#bc793d':'#525252';
+    ctx.fillRect(x,y,1,1);
+  }
+}
 change('LOADING');
 progress(0);
